@@ -249,7 +249,6 @@ const App = (() => {
     leave();
     leave = () => {};
     root.replaceChildren();
-    root.className = screen;
     ({ home, config, edit, prep })[screen](id);
     root.scrollTop = 0;
   }
