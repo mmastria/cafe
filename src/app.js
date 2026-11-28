@@ -217,10 +217,10 @@ const App = (() => {
     }
 
     root.append(
-      button('‹ Início', () => show('home'), 'link'),
-      h('div', { className: 'center' },
-        h('h1', { className: 'title', textContent: coffee.name }),
-        h('p', { className: 'sub', textContent: `${decimal(coffee.dose)} g de café · ${decimal(info.water)} ml de água` })),
+      h('div', { className: 'top' },
+        button('‹ Início', () => show('home'), 'link'),
+        h('h1', { className: 'title', textContent: coffee.name })),
+      h('p', { className: 'sub center', textContent: `${decimal(coffee.dose)} g de café · ${decimal(info.water)} ml de água` }),
       h('div', { className: 'card center' }, h('p', { className: 'strong', textContent: coffee.grinder }),
         h('p', { className: 'sub', textContent: `Moagem: ${coffee.turns} ${coffee.turns === 1 ? 'volta' : 'voltas'} · index ${coffee.index}` })),
       card(clock, h('div', { className: 'goal', textContent: `meta ${Core.formatTime(info.time)}` })),
@@ -249,6 +249,7 @@ const App = (() => {
     leave();
     leave = () => {};
     root.replaceChildren();
+    root.className = screen;
     ({ home, config, edit, prep })[screen](id);
     root.scrollTop = 0;
   }

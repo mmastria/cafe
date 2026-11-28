@@ -51,4 +51,15 @@ button { cursor: pointer; border: 0; background: transparent; min-height: 44px; 
 .list .now { color: var(--accent); font-weight: 700 }
 .list .past { color: var(--faint) }
 .go { min-height: 56px; font-size: 19px; margin-top: auto }
+/* Preparo: compacto para a lista de etapas caber na tela do iPhone */
+#app.prep { gap: 8px; padding-block: 4px 12px }
+.top { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; align-items: center }
+.top .title { text-align: center; line-height: 1.2 }
+.prep .card { padding-block: 4px; gap: 2px }
+.prep .timer { font-size: min(76px, 20vw); line-height: 1.05 }
+.prep .goal { font-size: 15px }
+.prep .action { font-size: 30px; line-height: 1.15 }
+.prep .progress { margin-block: 2px }
+.prep .list div { min-height: 28px }
+.prep .go { min-height: 50px }
 @media (prefers-reduced-motion: reduce) { .timer { transition: none } }
