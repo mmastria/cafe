@@ -17,6 +17,7 @@ button { cursor: pointer; border: 0; background: transparent; min-height: 44px; 
 .gear { align-self: flex-end; width: 44px; height: 44px; border-radius: 22px; background: var(--card); color: var(--accent); display: grid; place-items: center; padding: 0 }
 .card { background: var(--card); border-radius: 12px; padding: 8px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0 }
 .notice { color: var(--danger); font-size: 15px }
+.notice:empty { display: none }
 .row { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; width: 100%; padding: 8px 0; overflow-wrap: anywhere }
 .row + .row { border-top: 1px solid var(--line) }
 .sub { display: block; font-size: 13px; color: var(--muted) }
@@ -53,4 +54,7 @@ button { cursor: pointer; border: 0; background: transparent; min-height: 44px; 
 .go { min-height: 56px; font-size: 19px; margin-top: auto }
 .top { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; align-items: center }
 .top .title { text-align: center }
+/* Preparo: o botão desce até 14 px da borda, ocupando parte da área segura inferior */
+:root:has(.top) { padding-bottom: min(14px, env(safe-area-inset-bottom, 0px)) }
+#app:has(.top) { padding-bottom: calc(14px - min(14px, env(safe-area-inset-bottom, 0px))) }
 @media (prefers-reduced-motion: reduce) { .timer { transition: none } }
