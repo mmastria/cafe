@@ -55,3 +55,10 @@ test('percebe o áudio interrompido pelo sistema', async () => {
   context.state = 'interrupted';
   assert.equal(audio.silent(), true);
 });
+test('o bipe de início toca mesmo que o áudio demore a liberar', async () => {
+  const log = []; let t = 0;
+  const audio = D.createAudio(fakeContext(log), () => t);
+  audio.schedule([{ at: 0, sound: 120, immediate: true }, { at: 100, sound: 120 }], 0);
+  t = 400; await tick();
+  assert.deepEqual(log.map((o) => o.from), [10]);
+});

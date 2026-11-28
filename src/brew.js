@@ -1,6 +1,9 @@
 const Brew = (() => {
   const core = typeof module !== 'undefined' ? require('./core.js') : Core;
 
+  // Bipe curto do toque em Iniciar: só som, sem pulso na tela.
+  const START = { at: 0, sound: 120, immediate: true };
+
   function create({ steps, now, audio }) {
     const cues = core.cues(steps);
     let mode = 'waiting', start = 0, frozen = 0;
@@ -24,7 +27,7 @@ const Brew = (() => {
         if (mode === 'waiting') {
           mode = 'running';
           start = now();
-          audio.schedule(cues, 0);
+          audio.schedule([START, ...cues], 0);
         } else if (mode === 'running') {
           halt(elapsed());
         } else {

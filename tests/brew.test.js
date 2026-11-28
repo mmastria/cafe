@@ -44,3 +44,17 @@ test('parar e sair silenciam; dois toques não duplicam', () => {
   brew.dispose();
   assert.equal(brew.snapshot().mode, 'waiting');
 });
+test('um bipe curto só ao iniciar, sem pulso', () => {
+  const sent = [];
+  const audio = { schedule: (q) => sent.push(q), stop: () => {} };
+  let t = 0;
+  const brew = B.create({ steps: C.defaultCoffee().steps, now: () => t, audio });
+  brew.press();
+  assert.deepEqual([sent[0][0].at, sent[0][0].sound], [0, 120]);
+  assert.equal(sent[0].filter(c => c.at === 0).length, 1);
+  assert.equal(brew.snapshot().cue, null);
+  brew.press(); brew.press();
+  assert.equal(sent.length, 1);
+  brew.press(); t += 1000; brew.resume();
+  assert.ok(sent.at(-1).every(c => c.at >= 1000));
+});

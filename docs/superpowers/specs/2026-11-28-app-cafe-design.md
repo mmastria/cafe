@@ -64,6 +64,7 @@ Botão: **Iniciar** → rodando mostra **Parar** → parado mostra **Zerar** →
 Avisos:
 | Momento | Som | Visual |
 |---|---|---|
+| toque em Iniciar | 1 bipe curto | nenhum |
 | 3 s antes do fim de cada etapa | 2 bipes curtos | 2 pulsos vermelhos |
 | fim de cada etapa | 1 bipe longo (1 s) | pulso preto de 1 s |
 | meta (fim da última) | 2 bipes longos, no lugar do bipe único | 2 pulsos pretos |

@@ -18,7 +18,7 @@ const Device = (() => {
         const elapsed = elapsedMs + (clock() - asked);
         cues.forEach((cue) => {
           const wait = cue.at - elapsed;
-          if (wait < -100) return;
+          if (wait < -100 && !cue.immediate) return;
           const oscillator = context.createOscillator();
           const volume = context.createGain();
           oscillator.frequency.value = 880;
