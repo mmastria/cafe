@@ -54,7 +54,7 @@ button { cursor: pointer; border: 0; background: transparent; min-height: 44px; 
 .go { min-height: 56px; font-size: 19px; margin-top: auto }
 .top { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; align-items: center }
 .top .title { text-align: center }
-/* Preparo: o botão desce até 14 px da borda, ocupando parte da área segura inferior */
-:root:has(.top) { padding-bottom: min(14px, env(safe-area-inset-bottom, 0px)) }
-#app:has(.top) { padding-bottom: calc(14px - min(14px, env(safe-area-inset-bottom, 0px))) }
+/* Preparo: o botão desce até 28 px da borda, ocupando parte da área segura inferior */
+:root:has(.top) { padding-bottom: min(28px, env(safe-area-inset-bottom, 0px)) }
+#app:has(.top) { padding-bottom: calc(28px - min(28px, env(safe-area-inset-bottom, 0px))) }
 @media (prefers-reduced-motion: reduce) { .timer { transition: none } }
