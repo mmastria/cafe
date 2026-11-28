@@ -104,13 +104,13 @@ const App = (() => {
         root.scrollTop = 0;
         return;
       }
-      const next = Store.upsert(coffees, Core.normalize(draft));
-      if (!store.save(next)) {
+      const result = store.update((list) => Store.upsert(list, Core.normalize(draft)));
+      if (!result.ok) {
         message.textContent = 'Não foi possível salvar.';
         root.scrollTop = 0;
         return;
       }
-      coffees = next;
+      coffees = result.coffees;
       show('config');
     }
 
@@ -126,9 +126,9 @@ const App = (() => {
       const ask = () => removal.replaceChildren(button('Excluir café', () => removal.replaceChildren(
         h('p', { textContent: 'Excluir este café?' }),
         button('Excluir', () => {
-          const next = Store.remove(coffees, saved.id);
-          if (!store.save(next)) { message.textContent = 'Não foi possível salvar.'; root.scrollTop = 0; return; }
-          coffees = next;
+          const result = store.update((list) => Store.remove(list, saved.id));
+          if (!result.ok) { message.textContent = 'Não foi possível salvar.'; root.scrollTop = 0; return; }
+          coffees = result.coffees;
           show('config');
         }, 'danger strong'),
         button('Cancelar', ask)), 'danger'));
@@ -165,6 +165,8 @@ const App = (() => {
     const fill = h('div');
     const next = h('p', { className: 'sub' });
     const wakeProblem = h('p', { className: 'notice', role: 'alert' });
+    const soundProblem = h('p', { className: 'notice', role: 'alert' });
+    let silentSince = 0;
     const rows = info.rows.map((r) => h('div', {},
       h('span', { textContent: Core.formatTime(r.start) }),
       h('span', { textContent: `+${decimal(r.water)} g` }),
@@ -192,6 +194,9 @@ const App = (() => {
         shown = s.step;
         list.scrollTop = rows[s.step].offsetTop - 8;
       }
+      if (s.mode !== 'running' || !Device.audio.silent()) silentSince = 0;
+      else if (!silentSince) silentSince = Date.now();
+      set(soundProblem, silentSince && Date.now() - silentSince > 1000 ? 'Toque na tela para reativar o som.' : '');
       set(go, { waiting: 'Iniciar', running: 'Parar', stopped: 'Zerar' }[s.mode]);
     }
 
@@ -206,6 +211,11 @@ const App = (() => {
       draw();
     }
 
+    // O iOS só religa o áudio interrompido a partir de um toque.
+    function touched() {
+      if (Device.audio.silent()) brew.resume();
+    }
+
     root.append(
       button('‹ Início', () => show('home'), 'link'),
       h('div', { className: 'center' },
@@ -217,14 +227,17 @@ const App = (() => {
       h('div', { className: 'card center' }, phase, action, target, h('div', { className: 'progress', 'aria-hidden': 'true' }, fill), next),
       list,
       wakeProblem,
+      soundProblem,
       go,
     );
 
     const timer = setInterval(draw, 40);
     document.addEventListener('visibilitychange', visible);
+    document.addEventListener('click', touched);
     leave = () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', visible);
+      document.removeEventListener('click', touched);
       brew.dispose();
       Device.keepAwake(false);
     };

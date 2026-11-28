@@ -14,7 +14,7 @@ const Store = (() => {
 
   function create(backend) {
     let writable = false;
-    return {
+    const api = {
       load() {
         writable = false;
         let text;
@@ -36,7 +36,15 @@ const Store = (() => {
           return false;
         }
       },
+      // Relê antes de gravar, para não apagar o que outra aba salvou.
+      update(change) {
+        const fresh = api.load();
+        if (!fresh.ok) return { ok: false };
+        const coffees = change(fresh.coffees);
+        return api.save(coffees) ? { ok: true, coffees } : { ok: false };
+      },
     };
+    return api;
   }
 
   const upsert = (coffees, coffee) => coffees.some((c) => c.id === coffee.id)

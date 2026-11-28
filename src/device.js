@@ -33,7 +33,9 @@ const Device = (() => {
       }).catch(() => {});
     }
 
-    return { schedule, stop };
+    const silent = () => context !== null && context.state !== 'running';
+
+    return { schedule, stop, silent };
   }
 
   function createWake(nav) {

@@ -45,3 +45,13 @@ test('tela acesa: pede, libera, e libera também o pedido atrasado', async () =>
   assert.equal(await D.createWake({})(true), false);
   assert.equal(await D.createWake({ wakeLock: { request: async () => { throw new Error('x'); } } })(true), false);
 });
+test('percebe o áudio interrompido pelo sistema', async () => {
+  let context;
+  const Ctx = class extends fakeContext([]) { constructor() { super(); this.state = 'running'; context = this; } };
+  const audio = D.createAudio(Ctx, () => 0);
+  assert.equal(audio.silent(), false);
+  audio.schedule(cues, 0); await tick();
+  assert.equal(audio.silent(), false);
+  context.state = 'interrupted';
+  assert.equal(audio.silent(), true);
+});

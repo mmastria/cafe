@@ -31,3 +31,14 @@ test('especial não pode ser excluído, mas pode ser alterado', () => {
   assert.equal(S.upsert(l, { ...l[0], name: 'Meu' })[0].name, 'Meu');
   assert.equal(S.upsert(l, { ...outro, id: 'b' }).at(-1).id, 'b');
 });
+test('salvar não apaga o que outra aba gravou depois', () => {
+  const b = mem(), antiga = S.create(b), nova = S.create(b);
+  antiga.load(); nova.load();
+  nova.update(l => S.upsert(l, outro));
+  const r = antiga.update(l => S.upsert(l, { ...outro, id: 'b', name: 'B' }));
+  assert.deepEqual([r.ok, r.coffees.map(c => c.id)], [true, ['especial', 'a', 'b']]);
+});
+test('update não sobrescreve dado ilegível', () => {
+  const b = mem('{x'), r = S.create(b).update(l => l);
+  assert.deepEqual([r.ok, b.m.get(S.KEY)], [false, '{x']);
+});

@@ -45,3 +45,7 @@ test('estado no tempo', () => {
   assert.deepEqual(C.stateAt(s, 45000), { sec:45, done:false, step:1, remaining:45, progress:0 });
   assert.deepEqual(C.stateAt(s, 200000), { sec:200, done:true, step:3, remaining:0, progress:1 });
 });
+test('os dois pulsos curtos têm intervalo visível', () => {
+  const [a, b] = C.cues(C.defaultCoffee().steps);
+  assert.ok(b.at - (a.at + a.pulse) >= 100);
+});

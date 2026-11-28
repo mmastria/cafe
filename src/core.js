@@ -60,8 +60,8 @@ const Core = (() => {
     derive(steps).rows.forEach((row, i) => {
       const end = row.end * 1000;
       if (row.dur > 3) {
-        add(end - 3000, 120, 180, 'short');
-        add(end - 2750, 120, 180, 'short');
+        add(end - 3000, 120, 130, 'short');
+        add(end - 2750, 120, 130, 'short');
       }
       add(end, 1000, 1000, 'long');
       if (i === steps.length - 1) add(end + 1400, 1000, 1000, 'long');
