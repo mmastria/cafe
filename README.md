@@ -13,7 +13,7 @@ node --test
 node tools/build.js
 ```
 
-O resultado fica em `dist/cafe.html` (a página única) e em `dist/pages/` (`index.html` e `cafes.json`, o que vai para o Pages).
+O resultado fica em `dist/cafe.html` (a página única) e em `dist/pages/` (`index.html`, `cafes.json` e `sw.js`, o que vai para o Pages).
 
 ## Publicar
 
@@ -53,7 +53,7 @@ Essa permissão alcança todos os arquivos do repositório, não só `cafes.json
 
 - Depois de salvar, os outros aparelhos não veem a mudança na hora: a publicação do Pages leva cerca de um minuto (estimativa; pode levar alguns minutos). A lista é relida quando o app é aberto ou recarregado e quando volta a ficar visível (por exemplo, ao retornar de outro app), não enquanto fica parado na tela. Fora do Início, a lista nova aparece ao voltar para ele.
 - Não há edição sem internet.
-- Sem internet, o app usa a última lista vista no aparelho, mas abrir a página depende do cache do navegador.
+- Sem internet, o app abre com a última lista vista, desde que já tenha sido aberto uma vez com internet (`src/sw.js`). O navegador pode apagar essa cópia; no iPhone, o risco é menor pela Tela de Início. Ainda não testado em aparelhos.
 - O preenchimento do token pelo gerenciador de senhas foi testado no iPhone em uma página de teste separada; o formulário de entrada do app ainda não foi testado em aparelhos. No Android não foi testado.
 - O som só toca com o celular fora do modo silencioso.
 - Bipes e tela acesa valem com o app aberto na frente.
@@ -61,7 +61,7 @@ Essa permissão alcança todos os arquivos do repositório, não só `cafes.json
 ## Onde fica cada coisa
 
 - `cafes.json`: lista publicada
-- `src/`: `core.js` (cálculo e validação), `storage.js` (formato e cafés antigos do aparelho), `shared.js` (lista publicada e cópia local), `github.js` (login, leitura e gravação), `brew.js` (preparo), `device.js` (áudio e tela), `app.js` (telas)
+- `src/`: `core.js` (cálculo e validação), `storage.js` (formato e cafés antigos do aparelho), `shared.js` (lista publicada e cópia local), `github.js` (login, leitura e gravação), `brew.js` (preparo), `device.js` (áudio e tela), `app.js` (telas), `sw.js` (abrir sem internet)
 - `tests/`: testes das regras e do build
 - `docs/superpowers/`: design e plano
 - `spike/`: teste de som e tela feito antes da construção

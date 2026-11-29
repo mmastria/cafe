@@ -440,5 +440,7 @@ const App = (() => {
   // O app da Tela de Início volta da memória sem recarregar: relê ao voltar a ficar visível.
   // Registrado uma única vez, fora das telas e do refresh.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  // Cópia da página para abrir sem internet. Se o navegador não permitir, o app segue sem ela.
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* sem suporte */ }
   return { show };
 })();

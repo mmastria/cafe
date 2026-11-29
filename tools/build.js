@@ -1,5 +1,5 @@
 // Junta src/ em dist/cafe.html (artifact) e dist/pages/index.html (GitHub Pages);
-// copia também a lista de cafés para o Pages.
+// copia também a lista de cafés e o service worker para o Pages.
 const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8');
@@ -17,4 +17,6 @@ fs.writeFileSync(path.join(root, 'dist', 'cafe.html'), html);
 fs.writeFileSync(path.join(root, 'dist', 'pages', 'index.html'), '<!doctype html>\n<html lang="pt-BR">\n' + html);
 // A lista publicada, lida pelo app no próprio site.
 fs.copyFileSync(path.join(root, 'cafes.json'), path.join(root, 'dist', 'pages', 'cafes.json'));
-console.log('dist/cafe.html\ndist/pages/index.html\ndist/pages/cafes.json');
+// O service worker precisa ser um arquivo à parte.
+fs.copyFileSync(path.join(root, 'src', 'sw.js'), path.join(root, 'dist', 'pages', 'sw.js'));
+console.log('dist/cafe.html\ndist/pages/index.html\ndist/pages/cafes.json\ndist/pages/sw.js');

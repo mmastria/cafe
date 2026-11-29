@@ -23,3 +23,10 @@ test('build publica a lista de cafés ao lado da página', () => {
   const read = (f) => fs.readFileSync(path.join(root, 'dist', f), 'utf8');
   assert.equal(read('pages/cafes.json'), fs.readFileSync(path.join(root, 'cafes.json'), 'utf8'));
 });
+
+test('build publica o service worker e a página o registra', () => {
+  execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
+  const read = (f) => fs.readFileSync(path.join(root, 'dist', f), 'utf8');
+  assert.equal(read('pages/sw.js'), fs.readFileSync(path.join(root, 'src/sw.js'), 'utf8'));
+  assert.match(read('pages/index.html'), /serviceWorker\.register\('sw\.js'\)/);
+});
