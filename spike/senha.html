@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Teste de senha do Café</title>
 <style>
   :root { --bg: #F4F2EF; --card: #FFFFFF; --fg: #1C1917; --muted: #57534E; --accent: #7A4A2B; --on: #FFFFFF; color-scheme: light dark }
@@ -16,7 +18,7 @@
   input, button { min-height: 56px; border: 0; border-radius: 14px; font: inherit }
   input { background: var(--card); color: var(--fg); padding: 0 16px }
   button { background: var(--accent); color: var(--on); font-weight: 600 }
-  .escondido { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none }
+  .escondido { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; pointer-events: none }
 </style>
 <main id="tela">
   <h1>Teste de senha</h1>
@@ -36,9 +38,11 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var aviso = document.createElement('p'), de_novo = document.createElement('button');
+    var aviso = document.createElement('p'), modo = document.createElement('p'), de_novo = document.createElement('button');
     aviso.setAttribute('role', 'status');
     aviso.textContent = 'Recebi ' + form.elements.password.value.length + ' caracteres.';
+    modo.textContent = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+      ? 'Aberto pela Tela de Início.' : 'Aberto no navegador.';
     de_novo.type = 'button';
     de_novo.textContent = 'Testar de novo';
     de_novo.addEventListener('click', function () {
@@ -46,7 +50,9 @@
       form.reset();
       tela.replaceChildren.apply(tela, inicial);
     });
-    tela.replaceChildren(aviso, de_novo);
+    tela.replaceChildren(aviso, modo, de_novo);
+    // Imita uma navegação, para o gerenciador de senhas entender que a entrada deu certo.
+    history.replaceState(null, '', location.pathname);
   });
 })();
 </script>
