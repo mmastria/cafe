@@ -21,6 +21,7 @@ const App = (() => {
   let fileBad = false, unloaded = false;
   let token = null; // só nesta variável: nunca em armazenamento, endereço ou página
   let owned = null; // lista lida do GitHub para editar
+  let publishing = false; // Publicar em andamento: a oferta não é desenhada de novo
   let current = '', visit = 0;
   let leave = () => {};
 
@@ -156,27 +157,33 @@ const App = (() => {
     const out = button('Sair', () => { token = null; owned = null; show('home'); }, 'link');
     root.append(back, h('h1', { textContent: 'Configurações' }), message, waiting, out);
 
+    const answered = () => { try { return backend.getItem(Shared.DONE_KEY) !== null; } catch (e) { return true; } };
+
     function leftovers(doc) {
-      if (!backend) return [];
-      try { if (backend.getItem(Shared.DONE_KEY) !== null) return []; } catch (e) { return []; }
+      if (!backend || publishing || answered()) return null;
       const old = store.load();
       if (!old.ok) {
         if (old.error === 'unreadable') message.textContent = 'Não foi possível ler os cafés antigos deste aparelho.';
-        return [];
+        return null;
       }
-      return Shared.pending(old.coffees, doc.coffees);
+      const list = Shared.pending(old.coffees, doc.coffees);
+      return list.length ? { local: old.coffees, list, before: doc.coffees } : null;
     }
     const settle = () => { try { backend.setItem(Shared.DONE_KEY, new Date().toISOString()); } catch (e) { /* tenta de novo depois */ } };
 
-    function offer(list) {
+    function offer({ local, list, before }) {
       const box = card(
         h('p', { textContent: 'Estes cafés estão só neste aparelho:' }),
-        ...list.map((c) => h('p', { className: 'strong', textContent: c.name })),
+        ...list.map((c) => h('p', { className: 'strong',
+          textContent: c.id === 'especial' ? `${c.name} (substitui o publicado)` : c.name })),
         h('div', { className: 'two' },
           button('Publicar', async () => {
+            if (publishing || answered()) { box.remove(); return; } // já respondida em outra visita
             message.textContent = '';
             lock(true, [back, out]);
-            const result = await publish((coffeesNow) => list.reduce((acc, c) => Store.upsert(acc, c), coffeesNow));
+            publishing = true;
+            const result = await publish((current) => Shared.publish(current, local, list, before) || GitHub.STALE);
+            publishing = false;
             if (result.ok) settle(); // só depois de publicado
             if (visit !== mine) return;
             lock(false, []);
@@ -192,9 +199,9 @@ const App = (() => {
       const rows = doc.coffees.map((c) => h('button', { type: 'button', className: 'row', onclick: () => show('edit', c.id) },
         h('span', {}, c.name, h('span', { className: 'sub', textContent: `${decimal(c.dose)} g · ${decimal(water(c))} ml` })),
         h('span', { textContent: '›', 'aria-hidden': 'true' })));
-      const list = leftovers(doc);
+      const left = leftovers(doc);
       waiting.replaceWith(...[
-        list.length ? offer(list) : null,
+        left ? offer(left) : null,
         h('h2', { textContent: 'Cafés cadastrados' }),
         card(...rows),
         button('+ Novo café', () => show('edit'), 'primary'),
@@ -287,7 +294,7 @@ const App = (() => {
         return;
       }
       const coffee = Core.normalize(draft);
-      commit((list) => Store.upsert(list, coffee));
+      commit((list) => Shared.edit(list, saved || null, coffee) || GitHub.STALE);
     }
 
     const grinder = h('select', { id: 'grinder', onchange: () => { draft.grinder = grinder.value; grinder.removeAttribute('aria-invalid'); } },
@@ -301,12 +308,13 @@ const App = (() => {
       removal = h('div', { className: 'card center' });
       const ask = () => removal.replaceChildren(button('Excluir café', () => removal.replaceChildren(
         h('p', { textContent: 'Excluir este café?' }),
-        button('Excluir', () => commit((list) => Store.remove(list, saved.id)), 'danger strong'),
+        button('Excluir', () => commit((list) => Shared.drop(list, saved) || GitHub.STALE), 'danger strong'),
         button('Cancelar', ask)), 'danger'));
       ask();
     }
 
-    const cancel = button('Cancelar', () => show('config', owned), 'link');
+    // Volta relendo do GitHub: depois de um conflito, o dono vê a lista atual.
+    const cancel = button('Cancelar', () => show('config'), 'link');
     root.append(...[
       h('div', { className: 'bar' }, cancel, h('h1', { textContent: 'Café' }), button('Salvar', save, 'link strong')),
       message,

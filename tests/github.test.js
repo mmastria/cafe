@@ -96,3 +96,9 @@ test('mudança que deixaria o arquivo ilegível não é gravada', async () => {
   await assert.rejects(GitHub.create(f).save('t', () => []));
   assert.equal(f.calls.length, 1);
 });
+test('mudança que desiste vira conflict, sem gravar', async () => {
+  const f = fake(reply(200, file([esp], 'abc')));
+  const gh = GitHub.create(f);
+  assert.deepEqual(await gh.save('t', () => GitHub.STALE), { ok: false, error: 'conflict' });
+  assert.equal(f.calls.length, 1);
+});

@@ -10,6 +10,8 @@ const GitHub = (() => {
   const decode = (base64) => new TextDecoder('utf-8', { fatal: true })
     .decode(Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 
+  // Devolvido pela função de mudança quando a lista atual não permite aplicá-la.
+  const STALE = Object.freeze({ stale: true });
   const fail = (error) => ({ ok: false, error });
   const errorFor = (status) => {
     if ([401, 403, 404].includes(status)) return 'denied';
@@ -56,7 +58,9 @@ const GitHub = (() => {
     async function write(token, change, now) {
       const current = await read(token);
       if (!current.ok) return current;
-      const text = shared.serialize({ updatedAt: now.toISOString(), coffees: change(current.doc.coffees) });
+      const coffees = change(current.doc.coffees);
+      if (coffees === STALE) return fail('conflict');
+      const text = shared.serialize({ updatedAt: now.toISOString(), coffees });
       const doc = shared.parse(text); // nunca grava o que não dá para ler depois
       try {
         const res = await request(FILE, token, {
@@ -84,6 +88,6 @@ const GitHub = (() => {
     return { login, read, save };
   }
 
-  return { OWNER, create };
+  return { OWNER, STALE, create };
 })();
 if (typeof module !== 'undefined') module.exports = GitHub;

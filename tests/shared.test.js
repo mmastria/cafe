@@ -41,3 +41,32 @@ test('pendentes: novos e Especial alterado', () => {
   assert.deepEqual(Shared.pending([mudado, a], [mudado, a]), []);
 });
 test('cafes.json do repositório é válido', () => Shared.parse(fs.readFileSync(path.join(__dirname, '../cafes.json'), 'utf8')));
+
+const b = { ...Core.defaultCoffee(), id: 'b', name: 'B' };
+test('editar: só aplica se o café ainda é o que foi aberto', () => {
+  const novoA = { ...a, dose: 21 };
+  assert.deepEqual(Shared.edit([esp, a], a, novoA), [esp, novoA]);
+  assert.equal(Shared.edit([esp, { ...a, dose: 30 }], a, novoA), null);  // mudou em outro aparelho
+  assert.equal(Shared.edit([esp], a, novoA), null);                        // excluído em outro aparelho
+  assert.deepEqual(Shared.edit([esp], null, b), [esp, b]);                 // novo
+  assert.deepEqual(Shared.edit([esp, a], { ...a, dose: '18,0' }, novoA), [esp, novoA]); // compara normalizado
+});
+test('excluir: só se o café ainda é o que foi aberto', () => {
+  assert.deepEqual(Shared.drop([esp, a, b], a), [esp, b]);
+  assert.equal(Shared.drop([esp, { ...a, name: 'Outro' }], a), null);
+  assert.equal(Shared.drop([esp], a), null);
+  assert.deepEqual(Shared.drop([esp, a], esp), [esp, a]);                  // o Especial não sai
+});
+test('publicar pendentes: recalcula e não sobrescreve o que chegou depois', () => {
+  const mudado = { ...esp, dose: 20 };
+  // b mostrado como pendente, mas publicado por outro aparelho antes do toque: fica o publicado
+  const bRemoto = { ...b, name: 'B remoto' };
+  assert.deepEqual(Shared.publish([esp, bRemoto], [esp, a, b], [a, b], [esp]), [esp, bRemoto, a]);
+  // só o que foi mostrado é publicado
+  assert.deepEqual(Shared.publish([esp], [esp, a, b], [a], [esp]), [esp, a]);
+  // Especial: substitui só se o publicado é o mesmo que foi mostrado
+  assert.deepEqual(Shared.publish([esp], [mudado], [mudado], [esp]), [mudado]);
+  assert.equal(Shared.publish([{ ...esp, dose: 25 }], [mudado], [mudado], [esp]), null);
+  // nada a publicar: lista igual
+  assert.deepEqual(Shared.publish([esp, a], [esp, a], [a], [esp]), [esp, a]);
+});
