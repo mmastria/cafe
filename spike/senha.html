@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de senha do Café</title>
+<style>
+  :root { --bg: #F4F2EF; --card: #FFFFFF; --fg: #1C1917; --muted: #57534E; --accent: #7A4A2B; --on: #FFFFFF; color-scheme: light dark }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1C1917; --card: #292524; --fg: #F5F5F4; --muted: #D6D3D1; --accent: #B9805A; --on: #1C1917 } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.4 -apple-system, BlinkMacSystemFont, sans-serif }
+  main, form { display: flex; flex-direction: column; gap: 16px }
+  main { max-width: 420px; margin: 0 auto; padding: 24px 16px }
+  h1, p { margin: 0 }
+  h1 { font-size: 24px }
+  p { color: var(--muted) }
+  label { display: flex; flex-direction: column; gap: 8px }
+  input, button { min-height: 56px; border: 0; border-radius: 14px; font: inherit }
+  input { background: var(--card); color: var(--fg); padding: 0 16px }
+  button { background: var(--accent); color: var(--on); font-weight: 600 }
+  .escondido { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none }
+</style>
+<main id="tela">
+  <h1>Teste de senha</h1>
+  <p>Use um valor de teste, não o seu token.</p>
+  <form method="post">
+    <input type="text" name="username" autocomplete="username" value="mmastria" class="escondido" tabindex="-1" aria-hidden="true">
+    <label>Senha
+      <input type="password" name="password" autocomplete="current-password">
+    </label>
+    <button type="submit">Entrar</button>
+  </form>
+</main>
+<script>
+(function () {
+  var tela = document.getElementById('tela'), form = tela.querySelector('form');
+  var inicial = Array.from(tela.children);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var aviso = document.createElement('p'), de_novo = document.createElement('button');
+    aviso.setAttribute('role', 'status');
+    aviso.textContent = 'Recebi ' + form.elements.password.value.length + ' caracteres.';
+    de_novo.type = 'button';
+    de_novo.textContent = 'Testar de novo';
+    de_novo.addEventListener('click', function () {
+      // Limpa só agora: o gerenciador de senhas ainda pode ler o campo logo após o envio.
+      form.reset();
+      tela.replaceChildren.apply(tela, inicial);
+    });
+    tela.replaceChildren(aviso, de_novo);
+  });
+})();
+</script>
+</html>

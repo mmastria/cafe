@@ -15,3 +15,9 @@ test('build gera a página do GitHub Pages com doctype', () => {
   const read = (f) => fs.readFileSync(path.join(root, 'dist', f), 'utf8');
   assert.equal(read('pages/index.html'), '<!doctype html>\n<html lang="pt-BR">\n' + read('cafe.html'));
 });
+
+test('build publica a página de teste de senha', () => {
+  execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
+  const read = (f) => fs.readFileSync(path.join(root, 'dist', f), 'utf8');
+  assert.equal(read('pages/teste-senha.html'), fs.readFileSync(path.join(root, 'spike/senha.html'), 'utf8'));
+});
