@@ -1,6 +1,6 @@
 # Meus Cafés
 
-App de receitas de café coado: cadastro salvo no celular e preparo com cronômetro, bipes e pulsos.
+App de receitas de café coado: lista de cafés igual para todos, editada só pelo dono, e preparo com cronômetro, bipes e pulsos.
 Um único HTML, sem bibliotecas, publicado no GitHub Pages: https://mmastria.github.io/cafe/
 
 ## Testar e gerar
@@ -13,25 +13,51 @@ node --test
 node tools/build.js
 ```
 
-O resultado fica em `dist/cafe.html` (artifact) e `dist/pages/index.html` (Pages).
+O resultado fica em `dist/cafe.html` (a página única) e em `dist/pages/` (`index.html` e `cafes.json`, o que vai para o Pages).
 
 ## Publicar
 
 GitHub Pages: cada push na `main` roda os testes, gera a página e publica (`.github/workflows/pages.yml`). App: https://mmastria.github.io/cafe/
 
-Artifact (privado): https://claude.ai/artifact/3t2fbUakr5E6Rf5rzgntmL. Teste de som e tela: https://claude.ai/artifact/NE52MMuUB2ZsX6W14E9Buw. Para atualizar, numa sessão do Claude: "publique dist/cafe.html" no artifact do app.
+Salvar ou excluir um café no app também cria um commit na `main` (em `cafes.json`). Por isso, antes de enviar mudanças do Mac:
 
-Cada endereço guarda os próprios cafés: o que foi cadastrado em um não aparece no outro.
+```bash
+git pull --rebase
+```
+
+O artifact do claude.ai (https://claude.ai/artifact/3t2fbUakr5E6Rf5rzgntmL, privado) não é mais atualizado: continua como está, com os próprios cafés. Teste de som e tela: https://claude.ai/artifact/NE52MMuUB2ZsX6W14E9Buw.
+
+## Cafés e edição
+
+Os cafés publicados estão em `cafes.json`. Quem abre o app consulta e prepara sem token; só o dono cadastra, altera e exclui, entrando pela engrenagem com um token do GitHub.
+
+O token fica só na memória: recarregar o app ou tocar em "Sair" o descarta.
+
+Se o aparelho tiver cafés da versão anterior que não estão na lista publicada, as Configurações oferecem "Publicar" ou "Ignorar", uma única vez. Até ser publicado, um café desses não aparece no Início; os dados antigos não são apagados.
+
+### Criar o token
+
+1. No GitHub: Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.
+2. Defina uma validade (Expiration).
+3. Repository access: Only select repositories, apenas `mmastria/cafe`.
+4. Permissions > Repository permissions > Contents: Read and write.
+5. Gere o token e salve no gerenciador de senhas do aparelho, para o site `mmastria.github.io`, com o usuário `mmastria` e o token como senha.
+
+Essa permissão alcança todos os arquivos do repositório, não só `cafes.json`. Não escreva o token em arquivos nem em mensagens. Quando vencer, crie outro e atualize a senha salva.
 
 ## Limites conhecidos
 
-- Os cafés ficam só no navegador de cada aparelho, sem cópia de segurança.
+- Depois de salvar, os outros aparelhos veem a mudança em cerca de um minuto, ao reabrir o app.
+- Não há edição sem internet.
+- Sem internet, o app usa a última lista vista no aparelho, mas abrir a página depende do cache do navegador.
+- O preenchimento do token pelo gerenciador de senhas foi testado no iPhone; no Android não foi testado.
 - O som só toca com o celular fora do modo silencioso.
 - Bipes e tela acesa valem com o app aberto na frente.
 
 ## Onde fica cada coisa
 
-- `src/`: `core.js` (cálculo e validação), `storage.js`, `brew.js` (preparo), `device.js` (áudio e tela), `app.js` (telas)
-- `tests/`: testes das regras
+- `cafes.json`: lista publicada
+- `src/`: `core.js` (cálculo e validação), `storage.js` (formato e cafés antigos do aparelho), `shared.js` (lista publicada e cópia local), `github.js` (login, leitura e gravação), `brew.js` (preparo), `device.js` (áudio e tela), `app.js` (telas)
+- `tests/`: testes das regras e do build
 - `docs/superpowers/`: design e plano
 - `spike/`: teste de som e tela feito antes da construção
