@@ -38,6 +38,10 @@ button { cursor: pointer; border: 0; background: transparent; min-height: 44px; 
 .remove { color: var(--danger); font-size: 22px; padding: 0 }
 [aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--danger); border-radius: 8px }
 .danger { color: var(--danger) }
+button:disabled { opacity: 0.5; cursor: default }
+.login { display: flex; flex-direction: column; gap: 12px }
+/* Usuário para o gerenciador de senhas: existe na página, mas não aparece (type="hidden" seria ignorado). */
+.escondido { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; pointer-events: none }
 .center { text-align: center; align-items: center }
 .timer { font-size: min(88px, 22vw); line-height: 1.1; font-weight: 200; text-align: center; font-variant-numeric: tabular-nums; transition: transform 60ms ease-out }
 .timer.short { color: var(--beep); font-weight: 400; transform: scale(1.12) }

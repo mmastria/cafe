@@ -1,9 +1,27 @@
 const App = (() => {
-  const store = Store.create((() => { try { return window.localStorage; } catch (e) { return null; } })());
+  const backend = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+  const store = Store.create(backend); // cafés antigos do aparelho: só leitura
+  const cache = Shared.cache(backend);
+  // Fica ligada à janela: o Safari recusa fetch chamado fora dela.
+  const github = GitHub.create((url, opts) => window.fetch(url, opts));
   const root = document.getElementById('app');
-  const loaded = store.load();
-  let coffees = loaded.ok ? loaded.coffees : [Core.defaultCoffee()];
-  const loadProblem = loaded.ok ? '' : 'Não foi possível ler os cafés salvos.';
+  const UNREADABLE = 'O arquivo de cafés está com formato desconhecido.';
+  const REASON = {
+    denied: 'Token sem permissão ou vencido.',
+    conflict: 'A lista mudou, tente de novo.',
+    offline: 'Sem conexão.',
+    unreadable: UNREADABLE,
+  };
+
+  let cachedText = null;
+  try { cachedText = backend && backend.getItem(Shared.KEY); } catch (e) { cachedText = null; }
+  let published = cache.read();
+  let coffees = published ? published.coffees : [Core.defaultCoffee()];
+  const cacheBad = cachedText != null && !published; // ilegível: não é usado nem sobrescrito
+  let fileBad = false, unloaded = false;
+  let token = null; // só nesta variável: nunca em armazenamento, endereço ou página
+  let owned = null; // lista lida do GitHub para editar
+  let current = '', visit = 0;
   let leave = () => {};
 
   function h(tag, props = {}, ...children) {
@@ -18,36 +36,188 @@ const App = (() => {
   }
   const button = (text, onclick, className = '') => h('button', { type: 'button', textContent: text, onclick, className });
   const card = (...children) => h('div', { className: 'card' }, ...children);
-  const notice = () => loadProblem && h('p', { className: 'notice', role: 'alert', textContent: loadProblem });
+  const alertText = (text = '') => h('p', { className: 'notice', role: 'alert', textContent: text });
   const water = (coffee) => Core.derive(coffee.steps).water;
   const decimal = (n) => String(n).replace('.', ',');
+  const failText = (error) => ('Não foi possível salvar. ' + (REASON[error] || '')).trim();
+  // Desabilita os botões da tela, menos os de navegação.
+  const lock = (on, keep) => root.querySelectorAll('button').forEach((b) => { if (!keep.includes(b)) b.disabled = on; });
 
   const gearIcon = () => document.getElementById('gear').content.cloneNode(true);
 
+  function problems() {
+    const list = [];
+    if (cacheBad || fileBad) list.push(UNREADABLE);
+    if (unloaded && !published) list.push('Não foi possível carregar os cafés.');
+    return list;
+  }
+
+  // Fica com a lista mais nova; só grava a cópia com o que veio de Shared.parse ou do GitHub.
+  function adopt(doc) {
+    const best = Shared.newest(published, doc);
+    if (best === published) return;
+    published = best;
+    coffees = best.coffees;
+    cache.write(best);
+  }
+
+  const homeState = () => JSON.stringify([problems(), coffees]);
+
+  async function refresh() {
+    const before = homeState();
+    try {
+      const res = await window.fetch('cafes.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      const text = await res.text();
+      try {
+        adopt(Shared.parse(text));
+      } catch (e) {
+        fileBad = true;
+        unloaded = true;
+      }
+    } catch (e) {
+      unloaded = true;
+    }
+    // Só o Início é redesenhado; as outras telas veem a lista nova quando abrirem.
+    if (current === 'home' && homeState() !== before) show('home');
+  }
+
+  // Grava no GitHub; o salvo vale para o aparelho mesmo se a tela já mudou.
+  async function publish(change) {
+    let result;
+    try {
+      result = await github.save(token, change);
+    } catch (e) {
+      result = { ok: false, error: 'invalid' };
+    }
+    if (result.ok) {
+      published = result.doc;
+      coffees = result.doc.coffees;
+      cache.write(result.doc);
+    }
+    return result;
+  }
+
   function home() {
     root.append(
-      h('button', { type: 'button', className: 'gear', 'aria-label': 'Configurações', onclick: () => show('config') }, gearIcon()),
+      h('button', { type: 'button', className: 'gear', 'aria-label': 'Configurações', onclick: () => show(token ? 'config' : 'login') }, gearIcon()),
       h('h1', { textContent: 'Meus cafés' }),
-      ...[notice(), ...coffees.map((c) => button(c.name, () => show('prep', c.id), 'primary'))].filter(Boolean),
+      ...problems().map((text) => alertText(text)),
+      ...coffees.map((c) => button(c.name, () => show('prep', c), 'primary')),
     );
   }
 
-  function config() {
-    const rows = coffees.map((c) => h('button', { type: 'button', className: 'row', onclick: () => show('edit', c.id) },
-      h('span', {}, c.name, h('span', { className: 'sub', textContent: `${decimal(c.dose)} g · ${decimal(water(c))} ml` })),
-      h('span', { textContent: '›', 'aria-hidden': 'true' })));
-    root.append(...[
+  function login() {
+    const mine = visit;
+    const message = alertText();
+    const user = h('input', { type: 'text', name: 'username', autocomplete: 'username', value: GitHub.OWNER,
+      className: 'escondido', tabIndex: -1, 'aria-hidden': 'true' });
+    const secret = h('input', { type: 'password', id: 'token', name: 'password', autocomplete: 'current-password',
+      autocapitalize: 'off', spellcheck: false });
+    const enter = h('button', { type: 'submit', textContent: 'Entrar', className: 'primary' });
+
+    async function submit(event) {
+      event.preventDefault();
+      if (enter.disabled) return;
+      const value = secret.value.trim();
+      if (!value) { message.textContent = 'Token não aceito.'; return; }
+      message.textContent = '';
+      enter.disabled = true;
+      let result;
+      try { result = await github.login(value); } catch (e) { result = 'offline'; }
+      if (visit !== mine) return; // saiu da tela: a resposta não vale mais
+      enter.disabled = false;
+      if (result !== 'ok') {
+        message.textContent = result === 'denied' ? 'Token não aceito.' : 'Sem conexão com o GitHub.';
+        return;
+      }
+      token = value;
+      // Imita uma navegação, para o gerenciador de senhas entender que a entrada deu certo.
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* sem histórico */ }
+      show('config'); // o formulário sai da página
+    }
+
+    root.append(
       button('‹ Início', () => show('home'), 'link'),
       h('h1', { textContent: 'Configurações' }),
-      notice(),
-      h('h2', { textContent: 'Cafés cadastrados' }),
-      card(...rows),
-      button('+ Novo café', () => show('edit'), 'primary'),
-    ].filter(Boolean));
+      message,
+      h('form', { method: 'post', className: 'login', onsubmit: submit },
+        user,
+        h('label', { className: 'card field' }, 'Token', secret),
+        enter),
+    );
+  }
+
+  function config(fresh) {
+    const mine = visit;
+    const message = alertText();
+    const waiting = h('p', { className: 'sub', textContent: 'Carregando…' });
+    const back = button('‹ Início', () => show('home'), 'link');
+    const out = button('Sair', () => { token = null; owned = null; show('home'); }, 'link');
+    root.append(back, h('h1', { textContent: 'Configurações' }), message, waiting, out);
+
+    function leftovers(doc) {
+      if (!backend) return [];
+      try { if (backend.getItem(Shared.DONE_KEY) !== null) return []; } catch (e) { return []; }
+      const old = store.load();
+      if (!old.ok) {
+        if (old.error === 'unreadable') message.textContent = 'Não foi possível ler os cafés antigos deste aparelho.';
+        return [];
+      }
+      return Shared.pending(old.coffees, doc.coffees);
+    }
+    const settle = () => { try { backend.setItem(Shared.DONE_KEY, new Date().toISOString()); } catch (e) { /* tenta de novo depois */ } };
+
+    function offer(list) {
+      const box = card(
+        h('p', { textContent: 'Estes cafés estão só neste aparelho:' }),
+        ...list.map((c) => h('p', { className: 'strong', textContent: c.name })),
+        h('div', { className: 'two' },
+          button('Publicar', async () => {
+            message.textContent = '';
+            lock(true, [back, out]);
+            const result = await publish((coffeesNow) => list.reduce((acc, c) => Store.upsert(acc, c), coffeesNow));
+            if (result.ok) settle(); // só depois de publicado
+            if (visit !== mine) return;
+            lock(false, []);
+            if (result.ok) { show('config', result.doc); return; }
+            if (result.error !== 'busy') { message.textContent = failText(result.error); root.scrollTop = 0; }
+          }, 'primary'),
+          button('Ignorar', () => { settle(); box.remove(); }, 'link strong')));
+      return box;
+    }
+
+    function ready(doc) {
+      owned = doc;
+      const rows = doc.coffees.map((c) => h('button', { type: 'button', className: 'row', onclick: () => show('edit', c.id) },
+        h('span', {}, c.name, h('span', { className: 'sub', textContent: `${decimal(c.dose)} g · ${decimal(water(c))} ml` })),
+        h('span', { textContent: '›', 'aria-hidden': 'true' })));
+      const list = leftovers(doc);
+      waiting.replaceWith(...[
+        list.length ? offer(list) : null,
+        h('h2', { textContent: 'Cafés cadastrados' }),
+        card(...rows),
+        button('+ Novo café', () => show('edit'), 'primary'),
+      ].filter(Boolean));
+    }
+
+    if (fresh) { ready(fresh); return; }
+    github.read(token).catch(() => ({ ok: false, error: 'offline' })).then((result) => {
+      if (visit !== mine) return;
+      if (!result.ok) {
+        waiting.remove();
+        message.textContent = ('Não foi possível carregar os cafés. ' + (REASON[result.error] || '')).trim();
+        return;
+      }
+      adopt(result.doc);
+      ready(result.doc);
+    });
   }
 
   function edit(id) {
-    const saved = coffees.find((c) => c.id === id);
+    if (!token || !owned) { show(token ? 'config' : 'login'); return; }
+    const mine = visit;
+    const saved = owned.coffees.find((c) => c.id === id);
     const draft = saved
       ? { ...saved, turns: String(saved.turns), index: String(saved.index), dose: decimal(saved.dose),
           steps: saved.steps.map((s) => ({ water: decimal(s.water), dur: String(s.dur) })) }
@@ -95,6 +265,18 @@ const App = (() => {
       recompute();
     }
 
+    async function commit(change) {
+      message.textContent = '';
+      lock(true, [cancel]);
+      const result = await publish(change);
+      if (visit !== mine) return; // saiu da tela: a lista e a cópia já foram atualizadas
+      lock(false, []);
+      if (result.ok) { show('config', result.doc); return; }
+      if (result.error === 'busy') return;
+      message.textContent = failText(result.error); // o digitado continua na tela
+      root.scrollTop = 0;
+    }
+
     function save() {
       const bad = Core.validate(draft);
       root.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
@@ -104,14 +286,8 @@ const App = (() => {
         root.scrollTop = 0;
         return;
       }
-      const result = store.update((list) => Store.upsert(list, Core.normalize(draft)));
-      if (!result.ok) {
-        message.textContent = 'Não foi possível salvar.';
-        root.scrollTop = 0;
-        return;
-      }
-      coffees = result.coffees;
-      show('config');
+      const coffee = Core.normalize(draft);
+      commit((list) => Store.upsert(list, coffee));
     }
 
     const grinder = h('select', { id: 'grinder', onchange: () => { draft.grinder = grinder.value; grinder.removeAttribute('aria-invalid'); } },
@@ -125,19 +301,14 @@ const App = (() => {
       removal = h('div', { className: 'card center' });
       const ask = () => removal.replaceChildren(button('Excluir café', () => removal.replaceChildren(
         h('p', { textContent: 'Excluir este café?' }),
-        button('Excluir', () => {
-          const result = store.update((list) => Store.remove(list, saved.id));
-          if (!result.ok) { message.textContent = 'Não foi possível salvar.'; root.scrollTop = 0; return; }
-          coffees = result.coffees;
-          show('config');
-        }, 'danger strong'),
+        button('Excluir', () => commit((list) => Store.remove(list, saved.id)), 'danger strong'),
         button('Cancelar', ask)), 'danger'));
       ask();
     }
 
+    const cancel = button('Cancelar', () => show('config', owned), 'link');
     root.append(...[
-      h('div', { className: 'bar' }, button('Cancelar', () => show('config'), 'link'), h('h1', { textContent: 'Café' }), button('Salvar', save, 'link strong')),
-      notice(),
+      h('div', { className: 'bar' }, cancel, h('h1', { textContent: 'Café' }), button('Salvar', save, 'link strong')),
       message,
       field('Nome do café', input('name', draft, 'name', '', { maxLength: 60, placeholder: 'Ex.: Café da fazenda' })),
       field('Moedor', grinder),
@@ -154,8 +325,8 @@ const App = (() => {
     steps();
   }
 
-  function prep(id) {
-    const coffee = coffees.find((c) => c.id === id);
+  // Recebe o café, não o id: a lista pode ter mudado depois que o Início foi desenhado.
+  function prep(coffee) {
     const info = Core.derive(coffee.steps);
     const brew = Brew.create({ steps: coffee.steps, now: () => Date.now(), audio: Device.audio });
     const clock = h('div', { className: 'timer', role: 'timer', 'aria-label': 'Tempo de preparo' });
@@ -245,14 +416,17 @@ const App = (() => {
     awake();
   }
 
-  function show(screen, id) {
+  function show(screen, arg) {
     leave();
     leave = () => {};
+    visit += 1;
+    current = screen;
     root.replaceChildren();
-    ({ home, config, edit, prep })[screen](id);
+    ({ home, login, config, edit, prep })[screen](arg);
     root.scrollTop = 0;
   }
 
   show('home');
+  refresh();
   return { show };
 })();

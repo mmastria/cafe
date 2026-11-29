@@ -6,7 +6,9 @@ test('build gera um único HTML sem recursos proibidos', () => {
   execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
   const html = fs.readFileSync(path.join(root, 'dist/cafe.html'), 'utf8');
   for (const s of ['<title>', 'Café Especial', 'Meus cafés']) assert.ok(html.includes(s), s);
-  assert.doesNotMatch(html, /\b(alert|confirm|prompt)\s*\(|innerHTML|<script src=|https?:\/\/|\/\*(CSS|JS)\*\//);
+  assert.doesNotMatch(html, /\b(alert|confirm|prompt)\s*\(|innerHTML|<script src=|\/\*(CSS|JS)\*\//);
+  assert.deepEqual([...new Set(html.match(/https?:\/\/[^'"`\s/]+/g))], ['https://api.github.com']);
+  assert.doesNotMatch(html, /setItem\([^)]*token/i);
   new Function(html.split('<script>')[1].split('</script>')[0]);
 });
 
@@ -20,4 +22,10 @@ test('build publica a página de teste de senha', () => {
   execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
   const read = (f) => fs.readFileSync(path.join(root, 'dist', f), 'utf8');
   assert.equal(read('pages/teste-senha.html'), fs.readFileSync(path.join(root, 'spike/senha.html'), 'utf8'));
+});
+
+test('build publica a lista de cafés ao lado da página', () => {
+  execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
+  const read = (f) => fs.readFileSync(path.join(root, 'dist', f), 'utf8');
+  assert.equal(read('pages/cafes.json'), fs.readFileSync(path.join(root, 'cafes.json'), 'utf8'));
 });
