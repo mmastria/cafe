@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T16:29:27.407Z",
+  "updatedAt": "2026-11-29T17:10:53.856Z",
   "coffees": [
     {
       "id": "especial",
@@ -25,6 +25,20 @@
         {
           "water": 60,
           "dur": 45
+        }
+      ]
+    },
+    {
+      "id": "0ecfff0d-ac3d-4f36-bc38-8662dc667774",
+      "name": "Teste",
+      "grinder": "Bravitto",
+      "turns": 2,
+      "index": 22,
+      "dose": 60,
+      "steps": [
+        {
+          "water": 60,
+          "dur": 35
         }
       ]
     }
