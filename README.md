@@ -1,7 +1,7 @@
 # Meus Cafés
 
 App de receitas de café coado: cadastro salvo no celular e preparo com cronômetro, bipes e pulsos.
-Um único HTML, sem bibliotecas, publicado como artifact no claude.ai.
+Um único HTML, sem bibliotecas, publicado no GitHub Pages: https://mmastria.github.io/cafe/
 
 ## Testar e gerar
 
@@ -13,13 +13,15 @@ node --test
 node tools/build.js
 ```
 
-O resultado fica em `dist/cafe.html`.
+O resultado fica em `dist/cafe.html` (artifact) e `dist/pages/index.html` (Pages).
 
 ## Publicar
 
-App: https://claude.ai/artifact/3t2fbUakr5E6Rf5rzgntmL (privado). Teste de som e tela: https://claude.ai/artifact/NE52MMuUB2ZsX6W14E9Buw
+GitHub Pages: cada push na `main` roda os testes, gera a página e publica (`.github/workflows/pages.yml`). App: https://mmastria.github.io/cafe/
 
-Numa sessão do Claude: "publique dist/cafe.html" no artifact do app. Publicar no mesmo endereço mantém os cafés salvos.
+Artifact (privado): https://claude.ai/artifact/3t2fbUakr5E6Rf5rzgntmL. Teste de som e tela: https://claude.ai/artifact/NE52MMuUB2ZsX6W14E9Buw. Para atualizar, numa sessão do Claude: "publique dist/cafe.html" no artifact do app.
+
+Cada endereço guarda os próprios cafés: o que foi cadastrado em um não aparece no outro.
 
 ## Limites conhecidos
 

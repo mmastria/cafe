@@ -9,3 +9,9 @@ test('build gera um único HTML sem recursos proibidos', () => {
   assert.doesNotMatch(html, /\b(alert|confirm|prompt)\s*\(|innerHTML|<script src=|https?:\/\/|\/\*(CSS|JS)\*\//);
   new Function(html.split('<script>')[1].split('</script>')[0]);
 });
+
+test('build gera a página do GitHub Pages com doctype', () => {
+  execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
+  const read = (f) => fs.readFileSync(path.join(root, 'dist', f), 'utf8');
+  assert.equal(read('pages/index.html'), '<!doctype html>\n<html lang="pt-BR">\n' + read('cafe.html'));
+});
