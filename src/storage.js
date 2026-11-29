@@ -53,6 +53,6 @@ const Store = (() => {
 
   const remove = (coffees, id) => (id === 'especial' ? coffees : coffees.filter((c) => c.id !== id));
 
-  return { KEY, create, upsert, remove };
+  return { KEY, parse, create, upsert, remove };
 })();
 if (typeof module !== 'undefined') module.exports = Store;

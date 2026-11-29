@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-29T16:29:27.407Z",
+  "coffees": [
+    {
+      "id": "especial",
+      "name": "Café Especial",
+      "grinder": "Timemore C3",
+      "turns": 1,
+      "index": 20,
+      "dose": 18,
+      "steps": [
+        {
+          "water": 60,
+          "dur": 45
+        },
+        {
+          "water": 60,
+          "dur": 45
+        },
+        {
+          "water": 60,
+          "dur": 45
+        },
+        {
+          "water": 60,
+          "dur": 45
+        }
+      ]
+    }
+  ]
+}
