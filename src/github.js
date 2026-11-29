@@ -60,7 +60,9 @@ const GitHub = (() => {
       if (!current.ok) return current;
       const coffees = change(current.doc.coffees);
       if (coffees === STALE) return fail('conflict');
-      const text = shared.serialize({ updatedAt: now.toISOString(), coffees });
+      // Sempre depois da data atual: relógio de aparelho errado não deixa os outros presos na lista antiga.
+      const updatedAt = new Date(Math.max(now.getTime(), Date.parse(current.doc.updatedAt) + 1)).toISOString();
+      const text = shared.serialize({ updatedAt, coffees });
       const doc = shared.parse(text); // nunca grava o que não dá para ler depois
       try {
         const res = await request(FILE, token, {

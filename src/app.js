@@ -72,6 +72,7 @@ const App = (() => {
       const text = await res.text();
       try {
         adopt(Shared.parse(text));
+        fileBad = false; // uma releitura boa desfaz o aviso da anterior
       } catch (e) {
         fileBad = true;
         unloaded = true;
@@ -436,5 +437,8 @@ const App = (() => {
 
   show('home');
   refresh();
+  // O app da Tela de Início volta da memória sem recarregar: relê ao voltar a ficar visível.
+  // Registrado uma única vez, fora das telas e do refresh.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
   return { show };
 })();

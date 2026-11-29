@@ -102,3 +102,10 @@ test('mudança que desiste vira conflict, sem gravar', async () => {
   assert.deepEqual(await gh.save('t', () => GitHub.STALE), { ok: false, error: 'conflict' });
   assert.equal(f.calls.length, 1);
 });
+test('relógio atrasado ou data à frente no arquivo: a gravação sempre avança updatedAt', async () => {
+  const f = fake(reply(200, file([esp], 's')), reply(200, {}));
+  // o arquivo é de 2026-01-01; o aparelho que grava acha que ainda é 2025
+  const r = await GitHub.create(f).save('t', (l) => l, new Date('2025-12-31T00:00:00Z'));
+  assert.equal(r.doc.updatedAt, '2026-01-01T00:00:00.001Z');
+  assert.equal(Shared.parse(Buffer.from(JSON.parse(f.calls[1][1].body).content, 'base64').toString('utf8')).updatedAt, r.doc.updatedAt);
+});

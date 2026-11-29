@@ -31,9 +31,13 @@ O artifact do claude.ai (https://claude.ai/artifact/3t2fbUakr5E6Rf5rzgntmL, priv
 
 Os cafés publicados estão em `cafes.json`. Quem abre o app consulta e prepara sem token; só o dono cadastra, altera e exclui, entrando pela engrenagem com um token do GitHub.
 
+Ao editar `cafes.json` à mão (ou reverter um commit dele), atualize também `updatedAt` para a data e hora atuais, em ISO (`date -u +%Y-%m-%dT%H:%M:%S.000Z`), sempre depois do valor que estava publicado. Sem isso, os aparelhos que já têm uma cópia continuam com a lista anterior.
+
 O token fica só na memória: recarregar o app ou tocar em "Sair" o descarta.
 
 Se o aparelho tiver cafés da versão anterior que não estão na lista publicada, as Configurações oferecem "Publicar" ou "Ignorar", uma única vez. Até ser publicado, um café desses não aparece no Início; os dados antigos não são apagados.
+
+No iPhone, é provável (não testado) que o Safari e o ícone na Tela de Início guardem os dados em separado. Por isso, entre nas Configurações naquele em que os cafés foram salvos.
 
 ### Criar o token
 
@@ -47,10 +51,10 @@ Essa permissão alcança todos os arquivos do repositório, não só `cafes.json
 
 ## Limites conhecidos
 
-- Depois de salvar, os outros aparelhos veem a mudança em cerca de um minuto, ao reabrir o app.
+- Depois de salvar, os outros aparelhos não veem a mudança na hora: a publicação do Pages leva cerca de um minuto (estimativa; pode levar alguns minutos). A lista é relida quando o app é aberto ou recarregado e quando volta a ficar visível (por exemplo, ao retornar de outro app), não enquanto fica parado na tela. Fora do Início, a lista nova aparece ao voltar para ele.
 - Não há edição sem internet.
 - Sem internet, o app usa a última lista vista no aparelho, mas abrir a página depende do cache do navegador.
-- O preenchimento do token pelo gerenciador de senhas foi testado no iPhone; no Android não foi testado.
+- O preenchimento do token pelo gerenciador de senhas foi testado no iPhone em uma página de teste separada; o formulário de entrada do app ainda não foi testado em aparelhos. No Android não foi testado.
 - O som só toca com o celular fora do modo silencioso.
 - Bipes e tela acesa valem com o app aberto na frente.
 
