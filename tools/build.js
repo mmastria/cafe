@@ -19,4 +19,8 @@ fs.writeFileSync(path.join(root, 'dist', 'pages', 'index.html'), '<!doctype html
 fs.copyFileSync(path.join(root, 'cafes.json'), path.join(root, 'dist', 'pages', 'cafes.json'));
 // O service worker precisa ser um arquivo à parte.
 fs.copyFileSync(path.join(root, 'src', 'sw.js'), path.join(root, 'dist', 'pages', 'sw.js'));
+// O sinal da balança só existe depois da primeira gravação.
+const signal = path.join(root, 'sinal.json'), signalCopy = path.join(root, 'dist', 'pages', 'sinal.json');
+if (fs.existsSync(signal)) fs.copyFileSync(signal, signalCopy);
+else fs.rmSync(signalCopy, { force: true });
 console.log('dist/cafe.html\ndist/pages/index.html\ndist/pages/cafes.json\ndist/pages/sw.js');

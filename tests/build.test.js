@@ -30,3 +30,19 @@ test('build publica o service worker e a página o registra', () => {
   assert.equal(read('pages/sw.js'), fs.readFileSync(path.join(root, 'src/sw.js'), 'utf8'));
   assert.match(read('pages/index.html'), /serviceWorker\.register\('sw\.js'\)/);
 });
+
+test('build publica o sinal quando existe, e só então', () => {
+  const source = path.join(root, 'sinal.json'), copy = path.join(root, 'dist', 'pages', 'sinal.json');
+  const build = () => execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
+  const original = fs.existsSync(source) ? fs.readFileSync(source) : null;
+  try {
+    fs.writeFileSync(source, '{"teste":true}\n');
+    build();
+    assert.equal(fs.readFileSync(copy, 'utf8'), '{"teste":true}\n');
+    fs.rmSync(source);
+    build();
+    assert.equal(fs.existsSync(copy), false);
+  } finally {
+    if (original) fs.writeFileSync(source, original); else fs.rmSync(source, { force: true });
+  }
+});

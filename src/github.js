@@ -1,8 +1,10 @@
 const GitHub = (() => {
   const shared = typeof module !== 'undefined' ? require('./shared.js') : Shared;
+  const signal = typeof module !== 'undefined' ? require('./signal.js') : Signal;
   const OWNER = 'mmastria';
   const API = 'https://api.github.com';
   const FILE = API + '/repos/' + OWNER + '/cafe/contents/cafes.json';
+  const SIGNAL_FILE = API + '/repos/' + OWNER + '/cafe/contents/sinal.json';
   const BRANCH = 'main';
 
   // btoa/atob só entendem bytes: o texto passa por UTF-8.
@@ -77,17 +79,45 @@ const GitHub = (() => {
       }
     }
 
-    async function save(token, change, now = new Date()) {
+    async function writeSignal(token, sound, now) {
+      let sha, previous = 0;
+      try {
+        const res = await request(SIGNAL_FILE + '?ref=' + BRANCH, token);
+        if (res.ok) {
+          const body = await res.json();
+          sha = body.sha;
+          // Regravar substitui o arquivo, mesmo que esteja ilegível.
+          try { previous = Date.parse(signal.parse(decode(body.content)).gravadoEm); } catch (e) { previous = 0; }
+        } else if (res.status !== 404) { // 404: ainda não há sinal gravado
+          return fail(errorFor(res.status));
+        }
+        const gravadoEm = new Date(Math.max(now.getTime(), previous + 1)).toISOString();
+        const text = signal.serialize({ freq: sound.freq, duracao: sound.duracao, gravadoEm });
+        const sinal = signal.parse(text);
+        const put = await request(SIGNAL_FILE, token, {
+          method: 'PUT',
+          body: JSON.stringify({ message: 'dados: atualiza o sinal da balança', content: encode(text), sha, branch: BRANCH }),
+        });
+        return put.ok ? { ok: true, sinal } : fail(errorFor(put.status));
+      } catch (e) {
+        return fail('offline');
+      }
+    }
+
+    // Uma gravação por vez, de cafés ou do sinal.
+    async function alone(task) {
       if (busy) return fail('busy');
       busy = true;
       try {
-        return await write(token, change, now);
+        return await task();
       } finally {
         busy = false;
       }
     }
+    const save = (token, change, now = new Date()) => alone(() => write(token, change, now));
+    const saveSignal = (token, sound, now = new Date()) => alone(() => writeSignal(token, sound, now));
 
-    return { login, read, save };
+    return { login, read, save, saveSignal };
   }
 
   return { OWNER, STALE, create };

@@ -19,6 +19,7 @@ const App = (() => {
   let coffees = published ? published.coffees : [Core.defaultCoffee()];
   const cacheBad = cachedText != null && !published; // ilegível: não é usado nem sobrescrito
   let fileBad = false, unloaded = false;
+  let sinal = Signal.read(backend); // sinal da balança em vigor
   let token = null; // só nesta variável: nunca em armazenamento, endereço ou página
   let owned = null; // lista lida do GitHub para editar
   let publishing = false; // Publicar em andamento: a oferta não é desenhada de novo
@@ -195,6 +196,83 @@ const App = (() => {
       return box;
     }
 
+    // Gravar o sinal da balança: 5 s de microfone, aprende o bipe e publica.
+    function recorder() {
+      const box = h('p', { className: 'signal-box', role: 'status' });
+      const start = button('Gravar sinal da balança', record, 'primary');
+      let busy = false, cancel = null, settled = 0;
+      const idle = () => { box.textContent = sinal ? 'Regravar sinal da balança' : 'Gravar sinal da balança'; };
+      function finish(text) {
+        busy = false;
+        cancel = null;
+        start.disabled = false;
+        box.textContent = text;
+      }
+
+      function record() {
+        if (busy) return;
+        busy = true;
+        start.disabled = true;
+        clearTimeout(settled);
+        const beeps = [];
+        let stopped = false, timer = 0;
+        const listening = Signal.listen(Device.mic, (beep) => beeps.push(beep));
+        cancel = () => {
+          stopped = true;
+          clearInterval(timer);
+          listening.close();
+        };
+        listening.ready.then((open) => {
+          if (stopped) return;
+          if (!open) { finish('Não foi possível usar o microfone.'); return; }
+          let left = 5;
+          const count = () => { box.textContent = `Pressione várias vezes o botão da balança que emite o som. ${left}`; };
+          count();
+          timer = setInterval(() => {
+            left -= 1;
+            if (left) { count(); return; }
+            clearInterval(timer);
+            listening.close();
+            cancel = null; // daqui em diante é só salvar
+            const learned = Signal.learn(beeps);
+            if (learned) save(learned);
+            else finish('Sinal não identificado. Tente de novo.');
+          }, 1000);
+        });
+      }
+
+      async function save(learned) {
+        box.textContent = 'Salvando…';
+        let result;
+        try { result = await github.saveSignal(token, learned); } catch (e) { result = { ok: false, error: 'invalid' }; }
+        // O salvo vale para o aparelho mesmo se a tela já mudou.
+        if (result.ok) {
+          sinal = result.sinal;
+          Signal.write(backend, sinal);
+        }
+        if (visit !== mine) return;
+        if (!result.ok) { finish(failText(result.error)); return; }
+        finish('Sinal identificado e salvo.');
+        settled = setTimeout(idle, 3000);
+      }
+
+      function stop() {
+        if (!cancel) return;
+        cancel();
+        finish('');
+        idle();
+      }
+      const hidden = () => { if (document.visibilityState !== 'visible') stop(); };
+      document.addEventListener('visibilitychange', hidden);
+      leave = () => {
+        stop();
+        clearTimeout(settled);
+        document.removeEventListener('visibilitychange', hidden);
+      };
+      idle();
+      return [start, box];
+    }
+
     function ready(doc) {
       owned = doc;
       const rows = doc.coffees.map((c) => h('button', { type: 'button', className: 'row', onclick: () => show('edit', c.id) },
@@ -203,6 +281,7 @@ const App = (() => {
       const left = leftovers(doc);
       waiting.replaceWith(...[
         left ? offer(left) : null,
+        ...recorder(),
         h('h2', { textContent: 'Cafés cadastrados' }),
         card(...rows),
         button('+ Novo café', () => show('edit'), 'primary'),

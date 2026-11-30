@@ -109,3 +109,40 @@ test('relógio atrasado ou data à frente no arquivo: a gravação sempre avanç
   assert.equal(r.doc.updatedAt, '2026-01-01T00:00:00.001Z');
   assert.equal(Shared.parse(Buffer.from(JSON.parse(f.calls[1][1].body).content, 'base64').toString('utf8')).updatedAt, r.doc.updatedAt);
 });
+
+const Signal = require('../src/signal.js');
+const som = { freq: 2700, duracao: 100 };
+const signalFile = (gravadoEm, sha) => ({ content: Buffer.from(Signal.serialize({ ...som, gravadoEm }), 'utf8').toString('base64'), sha });
+const sent = (call) => { const body = JSON.parse(call[1].body); return { body, text: Buffer.from(body.content, 'base64').toString('utf8') }; };
+const AGORA = new Date('2026-03-01T00:00:00Z');
+
+test('primeiro sinal cria sinal.json sem sha', async () => {
+  const f = fake(reply(404, {}), reply(201, {}));
+  const r = await GitHub.create(f).saveSignal('t', som, AGORA);
+  assert.equal(f.calls[0][0], 'https://api.github.com/repos/mmastria/cafe/contents/sinal.json?ref=main');
+  assert.equal(f.calls[1][0], 'https://api.github.com/repos/mmastria/cafe/contents/sinal.json');
+  assert.equal(f.calls[1][1].method, 'PUT');
+  const { body, text } = sent(f.calls[1]);
+  assert.deepEqual([body.sha, body.branch, body.message], [undefined, 'main', 'dados: atualiza o sinal da balança']);
+  assert.deepEqual(r, { ok: true, sinal: Signal.parse(text) });
+  assert.deepEqual(r.sinal, { ...som, gravadoEm: '2026-03-01T00:00:00.000Z' });
+});
+test('regravar usa o sha e avança gravadoEm', async () => {
+  const f = fake(reply(200, signalFile('2026-05-01T00:00:00.000Z', 's1')), reply(200, {}),
+    reply(200, { content: Buffer.from('x').toString('base64'), sha: 's2' }), reply(200, {}));
+  const gh = GitHub.create(f);
+  const r = await gh.saveSignal('t', som, AGORA);
+  assert.equal(sent(f.calls[1]).body.sha, 's1');
+  assert.equal(r.sinal.gravadoEm, '2026-05-01T00:00:00.001Z');
+  assert.equal((await gh.saveSignal('t', som, AGORA)).ok, true);
+  assert.equal(sent(f.calls[3]).body.sha, 's2');
+});
+test('erros do sinal não viram sucesso', async () => {
+  const f = fake(reply(401), reply(404, {}), reply(409), new Error('rede'), reply(404, {}), reply(201, {}));
+  const gh = GitHub.create(f);
+  assert.deepEqual(await gh.saveSignal('t', som, AGORA), { ok: false, error: 'denied' });
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(await gh.saveSignal('t', som, AGORA), { ok: false, error: 'conflict' });
+  assert.deepEqual(await gh.saveSignal('t', som, AGORA), { ok: false, error: 'offline' });
+  assert.equal((await gh.saveSignal('t', som, AGORA)).ok, true);
+});
