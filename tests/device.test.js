@@ -62,3 +62,55 @@ test('o bipe de início toca mesmo que o áudio demore a liberar', async () => {
   t = 400; await tick();
   assert.deepEqual(log.map((o) => o.from), [10]);
 });
+
+// Microfone falso: registra o que foi pedido, parado e fechado.
+function fakeMic({ deny = false } = {}) {
+  const seen = { stopped: 0, closed: 0, cleared: 0, contexts: 0, asked: null, tick: null };
+  const track = { stop: () => { seen.stopped++; } };
+  const nav = { mediaDevices: { getUserMedia: async (options) => {
+    seen.asked = options;
+    if (deny) throw new Error('negado');
+    return { getTracks: () => [track] };
+  } } };
+  const Ctx = class {
+    constructor() { seen.contexts++; this.sampleRate = 48000; }
+    resume() { return Promise.resolve(); }
+    createAnalyser() {
+      return seen.analyser = { frequencyBinCount: 1024, getFloatFrequencyData(a) { a.fill(-50); } };
+    }
+    createMediaStreamSource() { return { connect() {} }; }
+    close() { seen.closed++; return Promise.resolve(); }
+  };
+  const timers = { set: (fn, ms) => { seen.tick = fn; seen.every = ms; return 7; }, clear: (id) => { if (id === 7) seen.cleared++; }, now: () => 5 };
+  return { seen, nav, Ctx, timers };
+}
+
+test('microfone: pede sem filtros, entrega quadros e fecha tudo', async () => {
+  const { seen, nav, Ctx, timers } = fakeMic();
+  const frames = [];
+  const opening = D.createMic(nav, Ctx, timers).open((db, binHz, ms) => frames.push([db.length, db[0], binHz, ms]));
+  assert.equal(seen.contexts, 1, 'contexto criado ainda dentro do toque');
+  const handle = await opening;
+  assert.deepEqual(seen.asked, { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  assert.deepEqual([seen.analyser.fftSize, seen.analyser.smoothingTimeConstant, seen.every], [2048, 0, 10]);
+  seen.tick();
+  assert.deepEqual(frames, [[1024, -50, 48000 / 2048, 5]]);
+  handle.close(); handle.close();
+  assert.deepEqual([seen.stopped, seen.cleared, seen.closed], [1, 1, 1]);
+});
+test('microfone negado ou sem suporte rejeita e não deixa contexto aberto', async () => {
+  const { seen, nav, Ctx, timers } = fakeMic({ deny: true });
+  await assert.rejects(D.createMic(nav, Ctx, timers).open(() => {}));
+  assert.deepEqual([seen.contexts, seen.closed], [1, 1]);
+  await assert.rejects(D.createMic({}, Ctx, timers).open(() => {}));
+  await assert.rejects(D.createMic(nav, undefined, timers).open(() => {}));
+  assert.equal(seen.contexts, seen.closed);
+});
+test('liberar o áudio no toque cria o contexto que os bipes reusam', async () => {
+  const log = [], audio = D.createAudio(fakeContext(log), () => 0);
+  audio.unlock();
+  assert.equal(log.contexts, 1);
+  audio.schedule(cues, 0); await tick();
+  assert.equal(log.contexts, 1);
+  D.createAudio(undefined, () => 0).unlock();
+});

@@ -35,7 +35,63 @@ const Device = (() => {
 
     const silent = () => context !== null && context.state !== 'running';
 
-    return { schedule, stop, silent };
+    // O iOS só libera o som a partir de um toque: um som mudo prepara os bipes que virão sem toque.
+    function unlock() {
+      if (!Context) return;
+      if (!context) context = new Context();
+      context.resume().catch(() => {});
+      const oscillator = context.createOscillator();
+      const volume = context.createGain();
+      volume.gain.value = 0;
+      oscillator.connect(volume);
+      volume.connect(context.destination);
+      oscillator.start(context.currentTime);
+      oscillator.stop(context.currentTime + 0.01);
+    }
+
+    return { schedule, stop, silent, unlock };
+  }
+
+  const defaultTimers = { set: (fn, ms) => setInterval(fn, ms), clear: (id) => clearInterval(id), now: () => performance.now() };
+
+  // Microfone aberto só enquanto alguém escuta: entrega o espectro a cada 10 ms. Nada é gravado.
+  function createMic(nav, Context, timers = defaultTimers) {
+    async function open(onFrame) {
+      if (!Context || !nav.mediaDevices) throw new Error('sem microfone');
+      const context = new Context(); // antes do primeiro await: ainda dentro do toque
+      context.resume().catch(() => {});
+      let stream;
+      try {
+        // Os filtros de voz do aparelho podem apagar um bipe.
+        stream = await nav.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+      } catch (e) {
+        context.close().catch(() => {});
+        throw e;
+      }
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0;
+      context.createMediaStreamSource(stream).connect(analyser);
+      const data = new Float32Array(analyser.frequencyBinCount);
+      const binHz = context.sampleRate / analyser.fftSize;
+      const timer = timers.set(() => {
+        analyser.getFloatFrequencyData(data);
+        onFrame(data, binHz, timers.now());
+      }, 10);
+      let closed = false;
+      return {
+        close() {
+          if (closed) return;
+          closed = true;
+          timers.clear(timer);
+          stream.getTracks().forEach((track) => track.stop());
+          context.close().catch(() => {});
+        },
+      };
+    }
+    return { open };
   }
 
   function createWake(nav) {
@@ -60,10 +116,13 @@ const Device = (() => {
   }
 
   const browser = typeof window !== 'undefined';
+  const AudioContext = browser ? window.AudioContext || window.webkitAudioContext : null;
   return {
     createAudio,
     createWake,
-    audio: browser ? createAudio(window.AudioContext || window.webkitAudioContext, () => performance.now()) : null,
+    createMic,
+    mic: browser ? createMic(navigator, AudioContext) : null,
+    audio: browser ? createAudio(AudioContext, () => performance.now()) : null,
     keepAwake: browser ? createWake(navigator) : null,
   };
 })();
