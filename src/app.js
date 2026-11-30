@@ -290,7 +290,7 @@ const App = (() => {
       root.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
       if (bad.length) {
         bad.forEach((key) => fields[key].setAttribute('aria-invalid', 'true'));
-        message.textContent = bad.length === 1 && bad[0] === 'steps' ? 'Adicione ao menos uma etapa.' : 'Preencha os campos marcados.';
+        message.textContent = ''; // só a marcação nos campos; apaga um erro anterior
         root.scrollTop = 0;
         return;
       }
@@ -344,7 +344,6 @@ const App = (() => {
     const target = h('p');
     const fill = h('div');
     const next = h('p', { className: 'sub' });
-    const wakeProblem = h('p', { className: 'notice', role: 'alert' });
     const soundProblem = h('p', { className: 'notice', role: 'alert' });
     let silentSince = 0;
     const rows = info.rows.map((r) => h('div', {},
@@ -355,6 +354,10 @@ const App = (() => {
     let shown = -1;
     const go = button('', () => { brew.press(); draw(); }, 'primary go');
     const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+    // Só guarda o estado (solto ou pressionado) enquanto a tela está aberta; não usa o microfone.
+    const mic = h('button', { type: 'button', className: 'mic', 'aria-label': 'Microfone', 'aria-pressed': 'false',
+      onclick: () => mic.setAttribute('aria-pressed', String(mic.getAttribute('aria-pressed') !== 'true')) },
+      document.getElementById('mic').content.cloneNode(true));
 
     function draw() {
       const s = brew.snapshot();
@@ -380,10 +383,7 @@ const App = (() => {
       set(go, { waiting: 'Iniciar', running: 'Parar', stopped: 'Zerar' }[s.mode]);
     }
 
-    async function awake() {
-      const ok = await Device.keepAwake(true);
-      wakeProblem.textContent = ok ? '' : 'Não foi possível manter a tela acesa.';
-    }
+    const awake = () => Device.keepAwake(true);
     function visible() {
       if (document.visibilityState !== 'visible') return;
       awake();
@@ -406,9 +406,8 @@ const App = (() => {
       card(clock, h('div', { className: 'goal', textContent: `meta ${Core.formatTime(info.time)}` })),
       h('div', { className: 'card center' }, phase, action, target, h('div', { className: 'progress', 'aria-hidden': 'true' }, fill), next),
       list,
-      wakeProblem,
       soundProblem,
-      go,
+      h('div', { className: 'actions' }, go, mic),
     );
 
     const timer = setInterval(draw, 40);
