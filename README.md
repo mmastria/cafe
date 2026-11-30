@@ -17,6 +17,8 @@ O resultado fica em `dist/cafe.html` (a página única) e em `dist/pages/` (`ind
 
 ## Publicar
 
+As Configurações mostram a versão (número de commits na `main`) e a data e hora da publicação, no horário de São Paulo.
+
 GitHub Pages: cada push na `main` roda os testes, gera a página e publica (`.github/workflows/pages.yml`). App: https://mmastria.github.io/cafe/
 
 Salvar ou excluir um café no app também cria um commit na `main` (em `cafes.json`). Por isso, antes de enviar mudanças do Mac:

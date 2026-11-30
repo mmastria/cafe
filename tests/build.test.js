@@ -46,3 +46,15 @@ test('build publica o sinal quando existe, e só então', () => {
     if (original) fs.writeFileSync(source, original); else fs.rmSync(source, { force: true });
   }
 });
+
+test('build grava na página a versão (nº de commits) e a hora de São Paulo', () => {
+  const commits = execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  execFileSync(process.execPath, [path.join(root, 'tools/build.js')], { env: { ...process.env, BUILD_DATE: '2026-11-30T14:32:00Z' } });
+  const html = fs.readFileSync(path.join(root, 'dist/cafe.html'), 'utf8');
+  assert.ok(html.includes(`v${commits} · 30/11/2026 11:32`));
+  assert.doesNotMatch(html, /__VERSAO__/);
+});
+
+test('a publicação baixa o histórico inteiro, para contar os commits', () => {
+  assert.match(fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8'), /fetch-depth: 0/);
+});

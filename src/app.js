@@ -123,6 +123,9 @@ const App = (() => {
     );
   }
 
+  // O build troca a marca pela versão e a data da publicação.
+  const settingsTitle = () => [h('h1', { textContent: 'Configurações' }), h('p', { className: 'sub', textContent: '__VERSAO__' })];
+
   function login() {
     const mine = visit;
     const message = alertText();
@@ -155,7 +158,7 @@ const App = (() => {
 
     root.append(
       button('‹ Início', () => show('home'), 'link'),
-      h('h1', { textContent: 'Configurações' }),
+      ...settingsTitle(),
       message,
       h('form', { method: 'post', className: 'login', onsubmit: submit },
         user,
@@ -170,7 +173,7 @@ const App = (() => {
     const waiting = h('p', { className: 'sub', textContent: 'Carregando…' });
     const back = button('‹ Início', () => show('home'), 'link');
     const out = button('Sair', () => { token = null; owned = null; show('home'); }, 'link');
-    root.append(back, h('h1', { textContent: 'Configurações' }), message, waiting, out);
+    root.append(back, ...settingsTitle(), message, waiting, out);
 
     const answered = () => { try { return backend.getItem(Shared.DONE_KEY) !== null; } catch (e) { return true; } };
 
