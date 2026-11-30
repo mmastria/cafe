@@ -65,7 +65,20 @@ const App = (() => {
 
   const homeState = () => JSON.stringify([problems(), coffees]);
 
+  // Sinal publicado ao lado dos cafés; ausente ou ilegível não muda nada.
+  async function refreshSignal() {
+    try {
+      const res = await window.fetch('sinal.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const best = Signal.newest(sinal, Signal.parse(await res.text()));
+      if (best === sinal) return;
+      sinal = best;
+      Signal.write(backend, best);
+    } catch (e) { /* vale a cópia do aparelho */ }
+  }
+
   async function refresh() {
+    refreshSignal(); // sem atrasar os cafés
     const before = homeState();
     try {
       const res = await window.fetch('cafes.json', { cache: 'no-store' });
@@ -431,12 +444,30 @@ const App = (() => {
       h('span', { textContent: `${decimal(r.total)} g` })));
     const list = h('div', { className: 'card list' }, ...rows);
     let shown = -1;
-    const go = button('', () => { brew.press(); draw(); }, 'primary go');
+    const go = button('', () => { release(); brew.press(); draw(); }, 'primary go');
     const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
-    // Só guarda o estado (solto ou pressionado) enquanto a tela está aberta; não usa o microfone.
-    const mic = h('button', { type: 'button', className: 'mic', 'aria-label': 'Microfone', 'aria-pressed': 'false',
-      onclick: () => mic.setAttribute('aria-pressed', String(mic.getAttribute('aria-pressed') !== 'true')) },
+    // Pressionado: escuta o bipe da balança, que dispara o Iniciar.
+    const mic = h('button', { type: 'button', className: 'mic', 'aria-label': 'Microfone', 'aria-pressed': 'false', onclick: toggle },
       document.getElementById('mic').content.cloneNode(true));
+    let listening = null;
+    function release() {
+      if (listening) listening.close();
+      listening = null;
+      mic.setAttribute('aria-pressed', 'false');
+    }
+    function toggle() {
+      if (listening) { release(); return; }
+      if (!sinal || brew.snapshot().mode !== 'waiting') return;
+      Device.audio.unlock(); // dentro do toque, para os bipes do preparo tocarem depois
+      mic.setAttribute('aria-pressed', 'true');
+      const mine = listening = Signal.listen(Device.mic, (beep) => {
+        if (listening !== mine || !Signal.matches(sinal, beep)) return;
+        release(); // fecha o microfone antes de o app começar a apitar
+        brew.press();
+        draw();
+      });
+      mine.ready.then((open) => { if (!open && listening === mine) release(); });
+    }
 
     function draw() {
       const s = brew.snapshot();
@@ -460,11 +491,12 @@ const App = (() => {
       else if (!silentSince) silentSince = Date.now();
       set(soundProblem, silentSince && Date.now() - silentSince > 1000 ? 'Toque na tela para reativar o som.' : '');
       set(go, { waiting: 'Iniciar', running: 'Parar', stopped: 'Zerar' }[s.mode]);
+      mic.disabled = !sinal || s.mode !== 'waiting';
     }
 
     const awake = () => Device.keepAwake(true);
     function visible() {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible') { release(); return; }
       awake();
       brew.resume();
       draw();
@@ -496,6 +528,7 @@ const App = (() => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', visible);
       document.removeEventListener('click', touched);
+      release();
       brew.dispose();
       Device.keepAwake(false);
     };

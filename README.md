@@ -39,6 +39,12 @@ Se o aparelho tiver cafés da versão anterior que não estão na lista publicad
 
 No iPhone, é provável (não testado) que o Safari e o ícone na Tela de Início guardem os dados em separado. Por isso, entre nas Configurações naquele em que os cafés foram salvos.
 
+### Sinal da balança
+
+Em Configurações, "Gravar sinal da balança" abre o microfone por 5 segundos: pressione várias vezes o botão da balança que apita. O app guarda só o tom e a duração do bipe em `sinal.json` (um commit na `main`, como os cafés); nenhum áudio é salvo. O sinal vale para todos os aparelhos, e só quem tem token grava.
+
+No preparo, o botão do microfone escuta esse bipe e dispara o Iniciar. Tocar de novo, tocar em Iniciar ou sair da tela desliga o microfone.
+
 ### Criar o token
 
 1. No GitHub: Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.
@@ -51,6 +57,7 @@ Essa permissão alcança todos os arquivos do repositório, não só `cafes.json
 
 ## Limites conhecidos
 
+- Sinal da balança: ainda não testado em aparelhos. Outro microfone pode não reconhecer um sinal gravado em um aparelho diferente, um som parecido dispara o preparo, e os outros aparelhos recebem uma gravação nova só depois da publicação.
 - Depois de salvar, os outros aparelhos não veem a mudança na hora: a publicação do Pages leva cerca de um minuto (estimativa; pode levar alguns minutos). A lista é relida quando o app é aberto ou recarregado e quando volta a ficar visível (por exemplo, ao retornar de outro app), não enquanto fica parado na tela. Fora do Início, a lista nova aparece ao voltar para ele.
 - Não há edição sem internet.
 - Sem internet, o app abre com a última lista vista, desde que já tenha sido aberto uma vez com internet (`src/sw.js`). O navegador pode apagar essa cópia; no iPhone, o risco é menor pela Tela de Início. Ainda não testado em aparelhos.
@@ -61,7 +68,8 @@ Essa permissão alcança todos os arquivos do repositório, não só `cafes.json
 ## Onde fica cada coisa
 
 - `cafes.json`: lista publicada
-- `src/`: `core.js` (cálculo e validação), `storage.js` (formato e cafés antigos do aparelho), `shared.js` (lista publicada e cópia local), `github.js` (login, leitura e gravação), `brew.js` (preparo), `device.js` (áudio e tela), `app.js` (telas), `sw.js` (abrir sem internet)
+- `sinal.json`: sinal da balança (existe depois da primeira gravação)
+- `src/`: `core.js` (cálculo e validação), `storage.js` (formato e cafés antigos do aparelho), `shared.js` (lista publicada e cópia local), `github.js` (login, leitura e gravação), `brew.js` (preparo), `signal.js` (sinal da balança), `device.js` (áudio, microfone e tela), `app.js` (telas), `sw.js` (abrir sem internet)
 - `tests/`: testes das regras e do build
 - `docs/superpowers/`: design e plano
 - `spike/`: teste de som e tela feito antes da construção
