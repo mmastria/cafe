@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..');
 test('build gera um único HTML sem recursos proibidos', () => {
   execFileSync(process.execPath, [path.join(root, 'tools/build.js')]);
   const html = fs.readFileSync(path.join(root, 'dist/cafe.html'), 'utf8');
-  for (const s of ['<title>', 'Café Especial', 'Meus cafés']) assert.ok(html.includes(s), s);
+  for (const s of ['<title>', 'Café Especial', 'Meus cafés', 'cafe.sinal.v1']) assert.ok(html.includes(s), s);
   assert.doesNotMatch(html, /\b(alert|confirm|prompt)\s*\(|innerHTML|<script src=|\/\*(CSS|JS)\*\//);
   assert.deepEqual([...new Set(html.match(/https?:\/\/[^'"`\s/]+/g))], ['https://api.github.com']);
   assert.doesNotMatch(html, /setItem\([^)]*token/i);

@@ -4,7 +4,7 @@ const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8');
 
-const js = ['core.js', 'storage.js', 'shared.js', 'github.js', 'brew.js', 'device.js', 'app.js']
+const js = ['core.js', 'storage.js', 'shared.js', 'signal.js', 'github.js', 'brew.js', 'device.js', 'app.js']
   .map((f) => read(f).replace(/^if \(typeof module !== 'undefined'\) module\.exports = \w+;\n?/m, ''))
   .join('\n');
 const html = read('index.html')
