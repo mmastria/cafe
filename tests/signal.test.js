@@ -25,7 +25,9 @@ function run(tracker, parts) {
 
 test('pico: acha o tom e ignora o fraco, o fora da faixa e o barulho largo', () => {
   assert.ok(Math.abs(S.peak(spectrum(2700, -30), BIN) - 2700) < 24);
-  assert.equal(S.peak(spectrum(2700, -70), BIN), null);
+  // Sem ganho automático, um bipe real de balança chega bem baixo ao microfone.
+  assert.ok(Math.abs(S.peak(spectrum(2700, -75), BIN) - 2700) < 24);
+  assert.equal(S.peak(spectrum(2700, -97), BIN), null);
   assert.equal(S.peak(spectrum(200, -20), BIN), null);
   assert.equal(S.peak(new Float32Array(1024).fill(-40), BIN), null);
 });

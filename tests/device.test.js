@@ -114,3 +114,18 @@ test('liberar o áudio no toque cria o contexto que os bipes reusam', async () =
   assert.equal(log.contexts, 1);
   D.createAudio(undefined, () => 0).unlock();
 });
+
+test('microfone no iPhone: usa o modo de gravação só enquanto está aberto', async () => {
+  const { nav, Ctx, timers } = fakeMic();
+  nav.audioSession = { type: 'auto' };
+  const during = [], ask = nav.mediaDevices.getUserMedia;
+  nav.mediaDevices.getUserMedia = (o) => { during.push(nav.audioSession.type); return ask(o); };
+  const handle = await D.createMic(nav, Ctx, timers).open(() => {});
+  assert.deepEqual([during[0], nav.audioSession.type], ['play-and-record', 'play-and-record']);
+  handle.close();
+  assert.equal(nav.audioSession.type, 'auto');
+  const denied = fakeMic({ deny: true });
+  denied.nav.audioSession = { type: 'auto' };
+  await assert.rejects(D.createMic(denied.nav, denied.Ctx, denied.timers).open(() => {}));
+  assert.equal(denied.nav.audioSession.type, 'auto');
+});

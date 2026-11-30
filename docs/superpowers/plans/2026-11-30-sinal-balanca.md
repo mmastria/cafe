@@ -42,7 +42,7 @@
 **Files:** Create `src/signal.js`, `tests/signal.test.js`; Modify `tools/build.js` (incluir `signal.js` antes de `app.js`), `tests/build.test.js`
 
 **Interfaces — Produces:**
-- `Signal.peak(db: Float32Array, binHz: number): number | null`: frequência dominante entre 500 e 8000 Hz, com interpolação parabólica; `null` se o pico for menor que -60 dB ou não passar a mediana da faixa em 20 dB.
+- `Signal.peak(db: Float32Array, binHz: number): number | null`: frequência dominante entre 500 e 8000 Hz, com interpolação parabólica; `null` se o pico for menor que -95 dB ou não passar a mediana da faixa em 20 dB.
 - `Signal.tracker(): { push(freq: number | null, ms: number): Beep | null }`, com `Beep = { freq, duracao }`. O bipe é devolvido quando termina (silêncio por mais de 30 ms, ou frequência fora de 3%). Descarta duração menor que 30 ms ou maior que 1500 ms.
 - `Signal.learn(beeps: Beep[]): { freq, duracao } | null`: maior grupo com `freq` a até 3% e `duracao` a até 50% (mínimo 40 ms) de um mesmo bipe; `null` com menos de 3; devolve as medianas.
 - `Signal.matches(signal, beep): boolean`: mesmas tolerâncias.

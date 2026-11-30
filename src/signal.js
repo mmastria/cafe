@@ -2,7 +2,8 @@
 const Signal = (() => {
   const KEY = 'cafe.sinal.v1';
   const LOW = 500, HIGH = 8000; // Hz
-  const FLOOR = -60, STANDOUT = 20; // dB
+  // O piso só descarta silêncio digital; quem separa o bipe do ruído é o destaque sobre a faixa.
+  const FLOOR = -95, STANDOUT = 20; // dB
   const STEP = 10, GAP = 30, SHORTEST = 30, LONGEST = 1500; // ms
   const ENOUGH = 3;
 

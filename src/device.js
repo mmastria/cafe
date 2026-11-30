@@ -60,6 +60,9 @@ const Device = (() => {
       if (!Context || !nav.mediaDevices) throw new Error('sem microfone');
       const context = new Context(); // antes do primeiro await: ainda dentro do toque
       context.resume().catch(() => {});
+      // Safari do iPhone: sair do modo de gravação ao fechar, para os bipes voltarem ao alto-falante.
+      const session = (type) => { if (nav.audioSession) nav.audioSession.type = type; };
+      session('play-and-record');
       let stream;
       try {
         // Os filtros de voz do aparelho podem apagar um bipe.
@@ -68,6 +71,7 @@ const Device = (() => {
         });
       } catch (e) {
         context.close().catch(() => {});
+        session('auto');
         throw e;
       }
       const analyser = context.createAnalyser();
@@ -88,6 +92,7 @@ const Device = (() => {
           timers.clear(timer);
           stream.getTracks().forEach((track) => track.stop());
           context.close().catch(() => {});
+          session('auto');
         },
       };
     }
