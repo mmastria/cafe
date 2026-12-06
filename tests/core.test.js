@@ -15,8 +15,8 @@ test('Café Especial', () => {
   assert.deepEqual(C.validate(c), []);
 });
 test('rascunho vazio aponta tudo', () => {
-  assert.deepEqual(C.validate({ name:'  ', grinder:'', turns:'', index:'', dose:'', steps:[] }),
-    ['name','grinder','turns','index','dose','steps']);
+  assert.deepEqual(C.validate({ name:'  ', grinder:'', turns:'', index:'', clicks:'', dose:'', steps:[] }),
+    ['name','grinder','index','clicks','dose','steps']);
 });
 test('linha incompleta, zero e fração', () => {
   const base = { ...C.defaultCoffee(), turns: '0', index: '0' };
@@ -60,4 +60,18 @@ test('estado no tempo', () => {
 test('os dois pulsos curtos têm intervalo visível', () => {
   const [a, b] = C.cues(C.defaultCoffee().steps);
   assert.ok(b.at - (a.at + a.pulse) >= 100);
+});
+test('index aceita 1 casa decimal, com vírgula ou ponto', () => {
+  const base = { ...C.defaultCoffee(), turns: '1', index: '20', clicks: '1' };
+  for (const ok of ['20', '20,5', '20.5']) assert.deepEqual(C.validate({ ...base, index: ok }), []);
+  for (const bad of ['20,55', '-1', 'a']) assert.deepEqual(C.validate({ ...base, index: bad }), ['index']);
+});
+test('voltas livre; index e cliques: ao menos um', () => {
+  const base = { ...C.defaultCoffee(), turns: '', index: '', clicks: '' };
+  assert.deepEqual(C.validate(base), ['index', 'clicks']);
+  assert.deepEqual(C.validate({ ...base, index: '20,5' }), []);
+  assert.deepEqual(C.validate({ ...base, clicks: '12' }), []);
+  assert.deepEqual(C.validate({ ...base, clicks: '1,5' }), ['clicks']);
+  const n = C.normalize({ ...base, name: 'x', grinder: 'Bravitto', dose: '18', clicks: '12', steps: [{ water: '60', dur: '45' }] });
+  assert.deepEqual([n.turns, n.index, n.clicks], [null, null, 12]);
 });

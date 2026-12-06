@@ -41,6 +41,7 @@ const App = (() => {
   const alertText = (text = '') => h('p', { className: 'notice', role: 'alert', textContent: text });
   const water = (coffee) => Core.derive(coffee.steps).water;
   const decimal = (n) => String(n).replace('.', ',');
+  const shown = (n) => (n == null ? '' : decimal(n));
   const failText = (error) => ('Não foi possível salvar. ' + (REASON[error] || '')).trim();
   // Desabilita os botões da tela, menos os de navegação.
   const lock = (on, keep) => root.querySelectorAll('button').forEach((b) => { if (!keep.includes(b)) b.disabled = on; });
@@ -291,9 +292,11 @@ const App = (() => {
 
     function ready(doc) {
       owned = doc;
-      const rows = doc.coffees.map((c) => h('button', { type: 'button', className: 'row', onclick: () => show('edit', c.id) },
-        h('span', {}, c.name, h('span', { className: 'sub', textContent: `${decimal(c.dose)} g · ${decimal(water(c))} ml` })),
-        h('span', { textContent: '›', 'aria-hidden': 'true' })));
+      const rows = doc.coffees.map((c) => h('div', { className: 'item' },
+        h('button', { type: 'button', className: 'row', onclick: () => show('edit', c.id) },
+          h('span', {}, c.name, h('span', { className: 'sub', textContent: `${decimal(c.dose)} g · ${decimal(water(c))} ml` }))),
+        h('button', { type: 'button', className: 'icon', textContent: '+', 'aria-label': `Copiar ${c.name}`, onclick: () => show('edit', { copy: c.id }) }),
+        h('button', { type: 'button', className: 'icon', textContent: '›', 'aria-label': `Editar ${c.name}`, onclick: () => show('edit', c.id) })));
       const left = leftovers(doc);
       waiting.replaceWith(...[
         left ? offer(left) : null,
@@ -317,14 +320,18 @@ const App = (() => {
     });
   }
 
-  function edit(id) {
+  // arg: id do café a editar, { copy: id } para um novo café com os dados de outro, ou nada.
+  function edit(arg) {
     if (!token || !owned) { show(token ? 'config' : 'login'); return; }
     const mine = visit;
-    const saved = owned.coffees.find((c) => c.id === id);
-    const draft = saved
-      ? { ...saved, turns: String(saved.turns), index: String(saved.index), dose: decimal(saved.dose),
-          steps: saved.steps.map((s) => ({ water: decimal(s.water), dur: String(s.dur) })) }
-      : { id: crypto.randomUUID(), name: '', grinder: '', turns: '', index: '', dose: '', steps: [] };
+    const copying = arg && typeof arg === 'object';
+    const source = owned.coffees.find((c) => c.id === (copying ? arg.copy : arg));
+    const saved = copying ? undefined : source;
+    const draft = source
+      ? { ...source, id: copying ? crypto.randomUUID() : source.id, name: copying ? '' : source.name,
+          turns: shown(source.turns), index: shown(source.index), clicks: shown(source.clicks), dose: decimal(source.dose),
+          steps: source.steps.map((s) => ({ water: decimal(s.water), dur: String(s.dur) })) }
+      : { id: crypto.randomUUID(), name: '', grinder: '', turns: '', index: '', clicks: '', dose: '', steps: [] };
     const fields = {};
     const message = h('p', { className: 'notice', role: 'alert' });
     const table = h('div', { className: 'card steps' });
@@ -417,7 +424,10 @@ const App = (() => {
       field('Nome do café', input('name', draft, 'name', '', { maxLength: 60, placeholder: 'Ex.: Café da fazenda' })),
       field('Moedor', grinder),
       h('h2', { textContent: 'Moagem' }),
-      h('div', { className: 'two' }, field('Voltas', input('turns', draft, 'turns', 'numeric', { maxLength: 3 })), field('Index', input('index', draft, 'index', 'numeric', { maxLength: 3 }))),
+      h('div', { className: 'three' },
+        field('Voltas', input('turns', draft, 'turns', 'numeric', { maxLength: 3 })),
+        field('Index', input('index', draft, 'index', 'decimal', { maxLength: 5 })),
+        field('Cliques', input('clicks', draft, 'clicks', 'numeric', { maxLength: 3 }))),
       h('div', { className: 'three' },
         field('Café (g)', input('dose', draft, 'dose', 'decimal', { maxLength: 6 })),
         h('div', { className: 'card field computed' }, 'Água (ml)', totalWater),
@@ -430,6 +440,15 @@ const App = (() => {
   }
 
   // Recebe o café, não o id: a lista pode ter mudado depois que o Início foi desenhado.
+  function grind(coffee) {
+    const parts = [
+      coffee.turns != null && `${coffee.turns} ${coffee.turns === 1 ? 'volta' : 'voltas'}`,
+      coffee.index != null && `index ${decimal(coffee.index)}`,
+      coffee.clicks != null && `${coffee.clicks} ${coffee.clicks === 1 ? 'clique' : 'cliques'}`,
+    ].filter(Boolean);
+    return parts.length ? h('p', { className: 'sub', textContent: 'Moagem: ' + parts.join(' · ') }) : null;
+  }
+
   function prep(coffee) {
     const info = Core.derive(coffee.steps);
     const brew = Brew.create({ steps: coffee.steps, now: () => Date.now(), audio: Device.audio });
@@ -515,8 +534,7 @@ const App = (() => {
         button('‹ Início', () => show('home'), 'link'),
         h('h1', { className: 'title', textContent: coffee.name })),
       h('p', { className: 'sub center', textContent: `${decimal(coffee.dose)} g de café · ${decimal(info.water)} ml de água` }),
-      h('div', { className: 'card center' }, h('p', { className: 'strong', textContent: coffee.grinder }),
-        h('p', { className: 'sub', textContent: `Moagem: ${coffee.turns} ${coffee.turns === 1 ? 'volta' : 'voltas'} · index ${coffee.index}` })),
+      h('div', { className: 'card center' }, h('p', { className: 'strong', textContent: coffee.grinder }), grind(coffee)),
       card(clock, h('div', { className: 'goal', textContent: `meta ${Core.formatTime(info.time)}` })),
       h('div', { className: 'card center' }, phase, action, target, h('div', { className: 'progress', 'aria-hidden': 'true' }, fill), next),
       list,

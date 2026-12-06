@@ -23,13 +23,20 @@ const Core = (() => {
 
   const positive = (v) => parseNumber(v) > 0;
   const whole = (v) => Number.isInteger(parseNumber(v));
+  const blank = (v) => String(v ?? '').trim() === '';
+  const tenth = (v) => /^\d+([.,]\d)?$/.test(String(v ?? '').trim());
 
   function validate(draft) {
     const bad = [];
     if (!String(draft.name ?? '').trim()) bad.push('name');
     if (!GRINDERS.includes(draft.grinder)) bad.push('grinder');
-    if (!whole(draft.turns)) bad.push('turns');
-    if (!whole(draft.index)) bad.push('index');
+    if (!blank(draft.turns) && !whole(draft.turns)) bad.push('turns');
+    // Index e cliques: cada um pode ficar vazio se o outro estiver preenchido.
+    if (blank(draft.index) && blank(draft.clicks)) bad.push('index', 'clicks');
+    else {
+      if (!blank(draft.index) && !tenth(draft.index)) bad.push('index');
+      if (!blank(draft.clicks) && !whole(draft.clicks)) bad.push('clicks');
+    }
     if (!positive(draft.dose)) bad.push('dose');
     if (!Array.isArray(draft.steps) || draft.steps.length === 0) return [...bad, 'steps'];
     draft.steps.forEach((step, i) => {
@@ -43,14 +50,15 @@ const Core = (() => {
     id: draft.id,
     name: String(draft.name).trim(),
     grinder: draft.grinder,
-    turns: parseNumber(draft.turns),
-    index: parseNumber(draft.index),
+    turns: blank(draft.turns) ? null : parseNumber(draft.turns),
+    index: blank(draft.index) ? null : parseNumber(draft.index),
+    clicks: blank(draft.clicks) ? null : parseNumber(draft.clicks),
     dose: parseNumber(draft.dose),
     steps: draft.steps.map((s) => ({ water: parseNumber(s.water), dur: parseNumber(s.dur) })),
   });
 
   const defaultCoffee = () => ({
-    id: 'especial', name: 'Café Especial', grinder: 'Timemore C3', turns: 1, index: 20, dose: 18,
+    id: 'especial', name: 'Café Especial', grinder: 'Timemore C3', turns: 1, index: 20, clicks: null, dose: 18,
     steps: [1, 2, 3, 4].map(() => ({ water: 60, dur: 45 })),
   });
 
