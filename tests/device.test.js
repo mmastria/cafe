@@ -25,6 +25,11 @@ test('agenda os bipes a partir do tempo decorrido e reusa o contexto', async () 
   audio.schedule(cues, 0); await tick();
   assert.equal(log.contexts, 1);
 });
+test('alarme usa tom de urgência, bipe normal não', async () => {
+  const log = [], audio = D.createAudio(fakeContext(log), () => 0);
+  audio.schedule([{ at: 0, sound: 120 }, { at: 1000, sound: 1000, alarm: true }], 0); await tick();
+  assert.deepEqual(log.map((o) => [o.type, o.frequency.value]), [['sine', 880], ['square', 1400]]);
+});
 test('parar antes de o áudio liberar não deixa som', async () => {
   const log = [], audio = D.createAudio(fakeContext(log), () => 0);
   audio.schedule(cues, 0); audio.stop(); await tick();

@@ -483,7 +483,7 @@ const App = (() => {
       set(action, s.done ? 'Pronto' : `Despeje ${decimal(row.water)} g`);
       set(target, s.done ? `Total de água: ${decimal(info.water)} g` : `até ${decimal(row.total)} g na balança`);
       fill.style.width = `${Math.round(s.progress * 100)}%`;
-      set(next, s.done ? (s.mode === 'running' ? 'Cronômetro segue até você parar' : 'Bom café')
+      set(next, s.done ? (s.mode === 'running' ? 'Cronômetro segue até você encerrar' : 'Bom café')
         : after ? `Próxima: +${decimal(after.water)} g em ${left}` : `Termina em ${left}`);
       rows.forEach((node, i) => { node.className = !s.done && i === s.step ? 'now' : s.done || i < s.step ? 'past' : ''; });
       if (shown !== s.step) {
@@ -493,7 +493,7 @@ const App = (() => {
       if (s.mode !== 'running' || !Device.audio.silent()) silentSince = 0;
       else if (!silentSince) silentSince = Date.now();
       set(soundProblem, silentSince && Date.now() - silentSince > 1000 ? 'Toque na tela para reativar o som.' : '');
-      set(go, { waiting: 'Iniciar', running: 'Parar', stopped: 'Zerar' }[s.mode]);
+      set(go, { waiting: 'Iniciar', running: s.done ? 'Encerrar' : 'Parar', stopped: 'Zerar' }[s.mode]);
       mic.disabled = !sinal || s.mode !== 'waiting';
     }
 

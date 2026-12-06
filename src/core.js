@@ -54,17 +54,30 @@ const Core = (() => {
     steps: [1, 2, 3, 4].map(() => ({ water: 60, dur: 45 })),
   });
 
+  const ALARM_SPAN = 2 * 60 * 1000;
+  function alarmTimes() {
+    const times = [15000, 30000];
+    for (let t = 35000; t <= ALARM_SPAN; t += 5000) times.push(t);
+    return times;
+  }
+
   function cues(steps) {
     const list = [];
-    const add = (at, sound, pulse, kind) => list.push({ at, sound, pulse, kind });
+    const add = (at, sound, pulse, kind, alarm) => list.push(alarm ? { at, sound, pulse, kind, alarm } : { at, sound, pulse, kind });
     derive(steps).rows.forEach((row, i) => {
       const end = row.end * 1000;
-      if (row.dur > 3) {
+      const last = i === steps.length - 1;
+      // Na última etapa não há o aviso curto duplo (nem bipe, nem pulso).
+      if (row.dur > 3 && !last) {
         add(end - 3000, 120, 130, 'short');
         add(end - 2750, 120, 130, 'short');
       }
       add(end, 1000, 1000, 'long');
-      if (i === steps.length - 1) add(end + 1400, 1000, 1000, 'long');
+      if (last) {
+        add(end + 1400, 1000, 1000, 'long');
+        // Alarme de urgência: +15 s, +30 s e depois a cada 5 s (por ALARM_SPAN), até Encerrar.
+        alarmTimes().forEach((t) => add(end + t, 1000, 1000, 'long', true));
+      }
     });
     return list.sort((a, b) => a.at - b.at);
   }

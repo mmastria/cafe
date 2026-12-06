@@ -21,8 +21,10 @@ const Device = (() => {
           if (wait < -100 && !cue.immediate) return;
           const oscillator = context.createOscillator();
           const volume = context.createGain();
-          oscillator.frequency.value = 880;
-          volume.gain.value = 0.3;
+          // Alarme: onda quadrada, mais aguda e mais forte, para chamar atenção.
+          oscillator.type = cue.alarm ? 'square' : 'sine';
+          oscillator.frequency.value = cue.alarm ? 1400 : 880;
+          volume.gain.value = cue.alarm ? 0.4 : 0.3;
           oscillator.connect(volume);
           volume.connect(context.destination);
           const from = context.currentTime + Math.max(0, wait) / 1000;

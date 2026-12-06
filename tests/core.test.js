@@ -36,9 +36,21 @@ test('avisos', () => {
   const q = C.cues(C.defaultCoffee().steps);
   assert.deepEqual(q.slice(0,3).map(c => [c.at, c.sound, c.kind]),
     [[42000,120,'short'],[42250,120,'short'],[45000,1000,'long']]);
-  assert.deepEqual(q.slice(-2).map(c => [c.at, c.kind]), [[180000,'long'],[181400,'long']]);
-  assert.equal(q.length, 13);
-  assert.deepEqual(C.cues([{water:10,dur:3}]).map(c => c.at), [3000, 4400]);
+  const normal = q.filter(c => !c.alarm);
+  assert.deepEqual(normal.slice(-2).map(c => [c.at, c.kind]), [[180000,'long'],[181400,'long']]);
+  assert.equal(normal.length, 11);
+  assert.deepEqual(C.cues([{water:10,dur:3}]).filter(c => !c.alarm).map(c => c.at), [3000, 4400]);
+});
+test('última etapa não tem aviso curto duplo (nem bipe, nem pulso)', () => {
+  const q = C.cues(C.defaultCoffee().steps);
+  assert.equal(q.filter(c => c.kind === 'short' && c.at > 135000).length, 0);
+  assert.equal(q.filter(c => c.kind === 'short').length, 6);
+});
+test('alarme depois do fim: +15 s, +30 s e a cada 5 s', () => {
+  const q = C.cues(C.defaultCoffee().steps).filter(c => c.alarm);
+  assert.deepEqual(q.slice(0,4).map(c => c.at), [195000, 210000, 215000, 220000]);
+  assert.ok(q.every(c => c.sound === 1000 && c.kind === 'long'));
+  assert.equal(q.at(-1).at, 180000 + 120000);
 });
 test('estado no tempo', () => {
   const s = C.defaultCoffee().steps;
