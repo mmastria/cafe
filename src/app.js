@@ -466,6 +466,12 @@ const App = (() => {
       h('span', { textContent: `${decimal(r.total)} g` })));
     const list = h('div', { className: 'card list' }, ...rows);
     let shown = -1;
+    // O texto cresce com a largura da tela; se ainda assim passar (valores longos ou decimais), encolhe só o necessário.
+    function fit() {
+      action.style.fontSize = '';
+      const over = action.scrollWidth / action.clientWidth;
+      if (over > 1) action.style.fontSize = `${parseFloat(getComputedStyle(action).fontSize) / over * 0.99}px`;
+    }
     const go = button('', () => { release(); brew.press(); draw(); }, 'primary go');
     const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
     // Pressionado: escuta o bipe da balança, que dispara o Iniciar.
@@ -500,7 +506,8 @@ const App = (() => {
       clock.className = 'timer' + (s.cue ? ` ${s.cue.kind}` : '');
       set(phase, s.done ? 'Meta atingida' : `Etapa ${s.step + 1} de ${info.rows.length}`);
       // O total na balança só aparece da 2ª etapa em diante: na 1ª é igual à água.
-      set(action, s.done ? 'Pronto' : `Despeje ${decimal(row.water)} g` + (s.step > 0 ? ` (até ${decimal(row.total)} g)` : ''));
+      const say = s.done ? 'Pronto' : `Despeje ${decimal(row.water)} g` + (s.step > 0 ? ` (até ${decimal(row.total)} g)` : '');
+      if (action.textContent !== say) { action.textContent = say; fit(); }
       set(target, s.done ? `Total de água: ${decimal(info.water)} g` : '');
       fill.style.width = `${Math.round(s.progress * 100)}%`;
       set(next, s.done ? (s.mode === 'running' ? 'Cronômetro segue até você encerrar' : 'Bom café')
@@ -546,10 +553,12 @@ const App = (() => {
     const timer = setInterval(draw, 40);
     document.addEventListener('visibilitychange', visible);
     document.addEventListener('click', touched);
+    window.addEventListener('resize', fit);
     leave = () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', visible);
       document.removeEventListener('click', touched);
+      window.removeEventListener('resize', fit);
       release();
       brew.dispose();
       Device.keepAwake(false);
