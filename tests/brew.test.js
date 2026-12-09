@@ -33,7 +33,7 @@ test('passa da meta e para em 999:59', () => {
 test('voltar ao app reagenda só o que falta', () => {
   const { brew, log, go } = setup();
   brew.press(); go(100000); log.length = 0; brew.resume();
-  assert.deepEqual(log, [['x'], ['s', 5 + 20, 100000]]);
+  assert.deepEqual(log, [['x'], ['s', 5 + 14, 100000]]);
 });
 test('parar e sair silenciam; dois toques não duplicam', () => {
   const { brew, log } = setup();

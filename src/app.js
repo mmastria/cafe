@@ -455,7 +455,7 @@ const App = (() => {
     const clock = h('div', { className: 'timer', role: 'timer', 'aria-label': 'Tempo de preparo' });
     const phase = h('h2');
     const action = h('p', { className: 'action' });
-    const target = h('p');
+    const target = h('p', { className: 'target' });
     const fill = h('div');
     const next = h('p', { className: 'sub' });
     const soundProblem = h('p', { className: 'notice', role: 'alert' });
@@ -499,8 +499,9 @@ const App = (() => {
       set(clock, Core.formatTime(s.sec));
       clock.className = 'timer' + (s.cue ? ` ${s.cue.kind}` : '');
       set(phase, s.done ? 'Meta atingida' : `Etapa ${s.step + 1} de ${info.rows.length}`);
-      set(action, s.done ? 'Pronto' : `Despeje ${decimal(row.water)} g`);
-      set(target, s.done ? `Total de água: ${decimal(info.water)} g` : `até ${decimal(row.total)} g na balança`);
+      // O total na balança só aparece da 2ª etapa em diante: na 1ª é igual à água.
+      set(action, s.done ? 'Pronto' : `Despeje ${decimal(row.water)} g` + (s.step > 0 ? ` (até ${decimal(row.total)} g)` : ''));
+      set(target, s.done ? `Total de água: ${decimal(info.water)} g` : '');
       fill.style.width = `${Math.round(s.progress * 100)}%`;
       set(next, s.done ? (s.mode === 'running' ? 'Cronômetro segue até você encerrar' : 'Bom café')
         : after ? `Próxima: +${decimal(after.water)} g em ${left}` : `Termina em ${left}`);

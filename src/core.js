@@ -64,8 +64,8 @@ const Core = (() => {
 
   const ALARM_SPAN = 2 * 60 * 1000;
   function alarmTimes() {
-    const times = [15000, 30000];
-    for (let t = 35000; t <= ALARM_SPAN; t += 5000) times.push(t);
+    const times = [30000, 60000];
+    for (let t = 65000; t <= ALARM_SPAN; t += 5000) times.push(t);
     return times;
   }
 
@@ -83,7 +83,7 @@ const Core = (() => {
       add(end, 1000, 1000, 'long');
       if (last) {
         add(end + 1400, 1000, 1000, 'long');
-        // Alarme de urgência: +15 s, +30 s e depois a cada 5 s (por ALARM_SPAN), até Encerrar.
+        // Alarme de urgência: +30 s, +60 s e depois a cada 5 s (por ALARM_SPAN), até Encerrar.
         alarmTimes().forEach((t) => add(end + t, 1000, 1000, 'long', true));
       }
     });

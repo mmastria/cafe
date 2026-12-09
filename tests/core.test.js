@@ -46,9 +46,9 @@ test('última etapa não tem aviso curto duplo (nem bipe, nem pulso)', () => {
   assert.equal(q.filter(c => c.kind === 'short' && c.at > 135000).length, 0);
   assert.equal(q.filter(c => c.kind === 'short').length, 6);
 });
-test('alarme depois do fim: +15 s, +30 s e a cada 5 s', () => {
+test('alarme depois do fim: +30 s, +60 s e a cada 5 s', () => {
   const q = C.cues(C.defaultCoffee().steps).filter(c => c.alarm);
-  assert.deepEqual(q.slice(0,4).map(c => c.at), [195000, 210000, 215000, 220000]);
+  assert.deepEqual(q.slice(0,4).map(c => c.at), [210000, 240000, 245000, 250000]);
   assert.ok(q.every(c => c.sound === 1000 && c.kind === 'long'));
   assert.equal(q.at(-1).at, 180000 + 120000);
 });
